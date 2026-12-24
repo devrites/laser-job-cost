@@ -2,7 +2,9 @@
 
 [Open the calculator](https://devrites.github.io/laser-job-cost/) · [Download a release](https://github.com/devrites/laser-job-cost/releases) · [Report a problem](https://github.com/devrites/laser-job-cost/issues/new)
 
-Estimate the price of a laser cutting job in **154 currencies**. Start with the number of pieces and a price from your workshop. Print a customer estimate or copy it into a message. No account, installation or live exchange service needed.
+Price a laser cutting job in **154 currencies**. Use a price you know or measure a flat part from a DXF file. Add your workshop logo and print a PDF estimate. Save a job in your browser or export an Excel cost sheet for your team.
+
+**New in v0.3.0** · [Try the calculator](https://devrites.github.io/laser-job-cost/) · [Get the offline HTML file](https://github.com/devrites/laser-job-cost/releases/download/v0.3.0/LaserJobCost-v0.3.0.html) · [Sample DXF](mounting-plate.dxf)
 
 ## Try your first estimate
 
@@ -20,19 +22,37 @@ Use **Try example** to fill in a made-up job in the selected mode. Those estimat
 | By piece | Number of pieces and price for one | Pieces × price |
 | By time | Total minutes for the whole job and a rate | Minutes × price per minute, or minutes ÷ 60 × price per hour |
 | Workshop costs | Setup time, cutting time and operating costs | Itemized cost plus your chosen profit |
+| From a DXF drawing | One flat part, material, machine timings and rates | Cut length, starts, estimated time, sheet weight and a workshop quote |
 
 Use one batch of identical pieces per estimate. **By time** uses total minutes for the job. Do not multiply that time by the number of pieces again. If the customer supplies the sheet, select that option to leave out material costs. If pricing by weight, enter weight and price in matching units, either kilograms or pounds.
+
+## From drawing to quote
+
+1. Select **From a DXF drawing** and **Try a sample part**. Check the 120 × 80 mm plate, 609.03 mm of cutting per part and six starts. The example uses fictional timings and prices.
+2. For your own job, choose a flat text DXF of **one part** up to 5 MB. Choose the drawing unit if prompted. In **Cut layers**, leave only the outlines and holes that will be cut. Check the size against a known dimension. Use **Adjust the number of starts** if your CAM program reports a different count. Confirm your review.
+3. Enter quantity, material and thickness. Check the suggested density against the actual grade. Choose the laser output and gas. Enter average speed in **mm/min**, seconds per start and other machine seconds per part, including travel. Use measurements from a comparable job. **Save cutting speeds** and **Use saved speeds** reuse timings locally for the selected combination. Recheck travel for each part.
+4. Enter setup time once and fill in the rates. Power means the electricity drawn by the equipment. The laser output selector only identifies a setup. Choose how the sheet is charged. Where possible, substitute the actual allocated batch weight from the sheet layout.
+5. Expand **Quotation details & logo** for a customer name, quote number, contact details, note and optional PNG or JPG. Check the total and use **Print / Save PDF**. Keep the internal Excel sheet private.
+
+### What the drawing measures
+
+- Text DXFs in the XY plane at Z = 0 can contain LINE, CIRCLE, ARC, LWPOLYLINE and ordinary 2D POLYLINE, including circular bulge segments. The reader recognizes mm, cm, m, inches and feet. All model layers are initially selected. Text, dimensions, hatches, points and paper-space items are skipped. Check for construction lines, including on hidden layers.
+- Blocks, splines, ellipses and unsupported entities on selected layers block the quote. Explode or convert them in CAD, then verify the exported shape. Limits include 30,000 segments, 40,000 entity records and 150 layers. Export each part separately.
+- One connected contour normally counts as one start. Endpoints within 0.01 mm are joined. The preview flags open paths and requires a manual count for branches. The reader checks for matching duplicate segments. It cannot reliably find partial overlaps, interior crossings, gaps or all duplicate paths.
+- Batch minutes = total length in mm ÷ speed in mm/min + (total starts × seconds per start + pieces × other seconds per part) ÷ 60. Include any additional cutting or movement time in your timing allowance. Setup is separate.
+- Blank mass in kg = quantity × (width + 2 × edge) × (height + 2 × edge) × thickness × density ÷ 1,000,000,000 using mm and kg/m³. The blank is a rectangle aligned with the drawing axes. Holes do not reduce it. Actual material use depends on part arrangement and scrap.
+- This is a quoting aid. It does not generate machine instructions, arrange parts on sheets, compensate for cut width or simulate the cutting path. Verify starts, lead-ins, speeds, sheet usage and total time against CAM and completed jobs before relying on a quote.
 
 ## Currency, rounding and tax
 
 - NPR is the starting currency. Choose another before typing prices, or clear prices when switching. You can also enter your own exchange rate in the direction shown. For example, if 1 A equals 2 B, enter 2. The calculator never looks up rates. Recheck them before sending a price.
 - Conversion applies to all money inputs, even those hidden in other modes. It keeps up to eight decimal places. For multiple conversions, start from the original rates to minimize drift. Numbers use a decimal point without thousands separators, for example 1250.50.
 - The engine keeps exact integer ratios for decimal calculations. It rounds the pre-tax total to the currency's standard precision, rounds tax on that subtotal, and adds the two amounts. Halfway values round up. Each displayed line is the change in the rounded running total. A rounded average may differ slightly when multiplied back, so use the job total.
-- Tax is an optional single percentage on the full subtotal. No tax rate is assumed. If tax is already in the price, leave the field at zero. This is an estimate, not a tax invoice.
+- Tax is an optional single percentage on the full subtotal. No tax rate is assumed. If tax is already in the price, leave the field at zero. Use a separate process for tax invoices.
 
 ## Workshop calculation
 
-Machine and labor costs cover setup and cutting. Electricity and assist gas cover cutting only. Enter average measured electrical demand in kW. Count the compressor once. Do not add charges already covered by another rate.
+Machine and labor costs cover setup and machine run time. Electricity and assist gas cover run time only. In drawing mode this includes piercing and between-cut delays. Use effective average consumption for that interval. Enter average measured electrical demand in kW. Count the compressor once. Do not add charges already covered by another rate.
 
 | Worked example for 10 pieces | Calculation | NPR |
 | --- | --- | ---: |
@@ -47,16 +67,18 @@ Machine and labor costs cover setup and cutting. Electricity and assist gas cove
 | Added profit | 20% of 2,420 | 484 |
 | **Total before tax** | **10 × 290.40** | **2,904** |
 
-Shop expenses apply to all direct costs, including material and extra charges. The profit percentage is a markup on cost. No cutting speed, toolpath, nesting or actual workshop rate is inferred. These sample values still require [local validation](TRIALS.md).
+Shop expenses apply to all direct costs, including material and extra charges. The profit percentage is a markup on cost. The examples illustrate the formulas. [Compare estimates with real jobs](TRIALS.md) to check their accuracy for your equipment.
 
 ## Offline use and privacy
 
-Open the standalone HTML attachment from a release, or unzip **Source code (zip)** and open `index.html` with `app.js`, `estimate.js` and `style.css` alongside it. Use a current browser with JavaScript enabled. No external libraries or web services are needed.
+Download the standalone HTML attachment from a release and open it in a browser. Alternatively, unzip **Source code (zip)** and open `index.html` with the other files alongside it. Use a current browser with JavaScript enabled. No external libraries or web services are needed.
 
-Job inputs stay in the tab. Save or copy before refreshing. Customer copies include the job name, quantity, sheet arrangement, average price when applicable, tax information and total. **Print workshop costs** includes private cost data and is for internal use. Check print settings and disable browser headers and footers if you do not want the page address printed.
+The app processes drawings, logos and prices locally. **Save job** stores a copy including the drawing and customer information in this browser's IndexedDB. Saved speeds use local storage. The online and downloaded versions may have separate storage. Browser restrictions can disable saving. Anyone sharing the browser profile may see saved data. Delete copies from **Saved jobs** or clear site data to remove all local records. Keep separate backups.
+
+**Excel · internal** exports a snapshot of the inputs and results as values, including private rates. Recalculate changes in the app. Customer copies include the job name, quantity, sheet arrangement, average price when applicable, tax information and total. **Print workshop costs** includes private cost data and is for internal use. Check print settings and disable browser headers and footers if you do not want the page address printed.
 
 ## Development
 
-Use Node.js 20 or newer and run `node --test estimate.test.js`. The calculator has no package dependencies. The original workshop function is available as `estimate(job)`. The new `calculate(job)` interface returns rounded billing amounts plus unrounded base results. See [contribution instructions](CONTRIBUTING.md).
+Use Node.js 20 or newer and run `node --test`. The calculator has no package dependencies. The original workshop function is available as `estimate(job)`. The new `calculate(job)` interface returns rounded billing amounts plus unrounded base results. See [contribution instructions](CONTRIBUTING.md).
 
 [MIT License](LICENSE) · Ritesh Dev

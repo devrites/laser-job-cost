@@ -154,3 +154,71 @@ body #paper{display:block!important}
   #jump strong{overflow-wrap:anywhere;text-align:right}#jump span{flex:none}
   html{scroll-padding-bottom:95px}
 }
+
+/* Drawing workflow */
+.modes .drawMode{grid-column:1/-1;display:grid;grid-template-columns:34px auto;align-items:center;column-gap:8px;padding:12px 36px 12px 16px;background:#f6fafa}
+.modes .drawMode .icon{grid-row:span 2;margin:0;color:var(--accent);width:27px;height:27px}
+.modes .drawMode input{top:calc(50% - 8px)}
+#drawing,.loadBar,#drawingTools,#parameters,#verified,#massChoice,#profileBar,#planTotals{margin-top:17px}
+#parameters{padding:20px 0;border-top:1px solid var(--border);border-bottom:1px solid var(--border)}
+.loadBar,#profileBar,#massChoice,#verified{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.loadLabel{font-size:14px;font-weight:600;padding:11px 16px;border-radius:8px;background:var(--accent);color:white;display:inline-block;cursor:pointer;position:relative;overflow:hidden}
+.loadLabel input{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer}
+.loadLabel:focus-within{outline:3px solid #0a9b91;outline-offset:3px}
+#drawingName,#profileStatus,#logoInfo,#timeMath,#chargeNote{font-size:13px;color:var(--muted);overflow-wrap:anywhere;line-height:1.5}
+#drawingName:not(:empty),#profileStatus:not(:empty),#logoInfo{display:block;margin-top:10px}
+#chargeNote{background:var(--light);padding:12px;border-radius:10px}
+#layers{align-self:end;min-width:0}
+#layers summary{border:1px solid var(--edge);border-radius:9px;padding:11px;justify-content:space-between;font-weight:600}
+#layerList{max-height:158px;overflow:auto}
+#layerList label{font-size:13px;display:flex;align-items:center;gap:8px;padding:7px;overflow-wrap:anywhere}
+input[type=checkbox]{accent-color:var(--accent);flex:none;width:17px;height:17px}
+#preview{margin-top:15px;background-color:#103638;background-image:linear-gradient(#79c5b914 1px,transparent 1px),linear-gradient(90deg,#79c5b914 1px,transparent 1px);background-size:20px 20px;border-radius:12px;text-align:center;padding:16px;overflow:hidden}
+#preview svg{width:100%;height:235px;display:block}
+#bounds{font-size:13px;color:#ddf9f0;font-weight:600;letter-spacing:.03em;margin-top:10px}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:12px 0}
+.stats div{background:#edf6f3;padding:12px;border-radius:8px;font-size:12px;color:var(--muted);line-height:1.45}
+.stats strong{display:block;color:#0e524e;font-size:16px;overflow-wrap:anywhere}
+#verified,#massChoice{font-size:14px;align-items:flex-start;flex-wrap:nowrap;cursor:pointer}
+#warnings:not(:empty){background:#fff1d9;color:#754400;padding:11px;border-radius:7px}
+#planTotals{padding:16px;background:#f5f9f9;border-radius:12px}
+#tuning{margin-top:12px;color:var(--accent)}
+#tuning summary{font-size:14px}
+input[readonly]{background:#eef8f4;color:#0d635a}
+#drawingRecap{font-size:13px;line-height:1.6;color:#115953;background:#ebf6f3;border-radius:9px;margin-top:14px;padding:12px}
+.files,.jobItem{display:flex;justify-content:space-evenly;gap:5px}
+.files button{flex:1;border:1px solid var(--border);font-size:14px}
+.jobItem{align-items:center;padding:10px 0;border-bottom:1px solid var(--border)}
+.jobItem button:first-child{flex:1;text-align:left;justify-content:start;overflow-wrap:anywhere}
+.jobItem button+button{color:var(--error)}
+#badge,.brandLogo{max-width:132px;max-height:55px;object-fit:contain}
+@media(max-width:640px){
+.nav{flex-wrap:wrap;padding:12px 0;gap:6px}
+nav{margin-left:auto}
+#jobs{font-size:13px}
+#jobs svg{display:none}
+#planTotals{padding:10px}
+.stats div{padding:9px;font-size:12px}
+.stats strong{font-size:14px}
+.stats{gap:5px}
+#profileBar button,.loadBar button,.loadLabel{padding:10px;font-size:13px}
+#layers summary{font-size:14px}
+}
+@media(max-width:470px){
+.nav{display:grid;grid-template-columns:auto auto}
+nav{display:contents}
+.logo{grid-column:1;grid-row:1}
+#help{grid-column:2;grid-row:1;justify-self:end}
+#jobs{grid-column:1;grid-row:2;justify-self:start;padding-left:0}
+#jobs svg{display:block}
+#reset{grid-column:2;grid-row:2}
+}
+@media print{
+#paper .brand{display:flex;align-items:center;justify-content:space-between;border-bottom:2px solid var(--deep);padding-bottom:12px;margin-bottom:15px;gap:12px}
+#paper .brand h2{margin:0}
+#paper .brand p{margin-bottom:0}
+#paper .customerNote{margin-top:18px;font-weight:600}
+#paper .internalLine{font-size:9pt;margin:4pt 0}
+#paper h2{break-after:avoid}
+#paper .printNote{break-inside:avoid}
+}

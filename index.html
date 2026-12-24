@@ -4,9 +4,12 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Laser Job Cost · Laser cutting calculator</title>
-<meta name="description" content="Work out a laser cutting price by piece, by time or from workshop costs. Print a customer estimate in your currency. Runs offline.">
+<meta name="description" content="Price laser cutting jobs from 2D DXF drawings, piece rates, time or workshop costs. Print PDF quotes in 154 currencies. Works offline.">
 <link rel="stylesheet" href="style.css">
 <script src="estimate.js" defer></script>
+<script src="dxf.js" defer></script>
+<script src="drawing.js" defer></script>
+<script src="export.js" defer></script>
 <script src="app.js" defer></script>
 </head>
 <body>
@@ -25,11 +28,11 @@
 </defs></svg>
 <header><div class="wrap nav">
 <div class="logo"><svg viewBox="0 0 40 40" width="39" height="39" aria-hidden="true"><rect width="40" height="40" rx="11" fill="#103f40"/><path fill="#fff" d="M7 26 20 20 33 26 20 32Z"/><path fill="#ff9362" d="M16 6h8v6l-2.5 3h-3L16 12z"/><path d="M20 15v11m-6-10 2 3m10-3-2 3" stroke="#ff9362" stroke-width="2" stroke-linecap="round"/></svg> Laser Job Cost</div>
-<nav><button id="help" aria-label="How it works"><svg class="icon"><use href="#book"/></svg>How it works</button>
+<nav><button id="jobs"><svg class="icon"><use href="#sampleIcon"/></svg>Saved jobs</button><button id="help" aria-label="How it works"><svg class="icon"><use href="#book"/></svg>How it works</button>
 <button id="reset" class="outline"><svg class="icon"><use href="#plus"/></svg>New job</button></nav>
 </div></header>
 <main class="wrap">
-<div class="intro"><div><h1>Price a laser cutting job</h1><p>Choose the price you know. We’ll work out the total.</p></div>
+<div class="intro"><div><h1>Price a laser cutting job</h1><p>Use a price you know or measure a part from a DXF drawing.</p></div>
 <button class="outline" id="currency" aria-haspopup="dialog"><svg class="icon"><use href="#world"/></svg><span id="currencyLabel">NPR · Nepalese Rupee</span><svg class="icon"><use href="#down"/></svg></button></div>
 <noscript>Enable JavaScript in your browser to use this calculator.</noscript>
 <div id="example" hidden><b>Example only.</b> These prices are made up. <button id="leaveSample">Start my own job</button></div>
@@ -41,6 +44,20 @@
 <label><input type="radio" name="mode" value="piece" checked><svg class="icon"><use href="#pieceIcon"/></svg><b>By piece</b><small>I know the price for one part.</small></label>
 <label><input type="radio" name="mode" value="time"><svg class="icon"><use href="#timeIcon"/></svg><b>By time</b><small>I know the price per minute or hour.</small></label>
 <label><input type="radio" name="mode" value="workshop"><svg class="icon"><use href="#shopIcon"/></svg><b>Workshop costs</b><small>I want to add up my costs.</small></label>
+<label class="drawMode"><input type="radio" name="mode" value="drawing"><svg class="icon" viewBox="0 0 24 24"><rect x="3" y="4" rx="3" width="18" height="16"/><circle cx="12" cy="12" r="4"/><path d="M6 7h.1M18 7h.1M6 17h.1M18 17h.1"/></svg><b>From a DXF drawing</b><small>Measure cuts, estimate time and price a job.</small></label>
+</div>
+<div id="drawing" hidden>
+<div class="loadBar"><label class="loadLabel">Choose DXF file<input id="file" type="file" accept=".dxf"></label><button type="button" id="sampleDXF">Try a sample part</button></div>
+<p class="guide">Use a flat, text DXF of <b>one part</b>, up to 5 MB. Files are read on this device.</p>
+<div id="drawingName"></div>
+<div id="drawingTools" hidden>
+<div class="grid"><label class="field">Drawing units<select name="drawingUnit"><option value="">Choose a unit</option><option value="4">Millimeters</option><option value="1">Inches</option><option value="5">Centimeters</option><option value="6">Meters</option><option value="2">Feet</option></select></label>
+<details id="layers"><summary>Cut layers <span id="countLayers"></span> ▾</summary><div id="layerList"></div></details></div>
+<div id="preview" hidden><svg viewBox="0 0 100 100" role="img" aria-label="Selected DXF cutting paths" id="planView"><path fill="none" stroke="#9af0d5" stroke-width="2" vector-effect="non-scaling-stroke" transform="scale(1,-1)" id="path"/></svg><div id="bounds"></div></div>
+<div id="geometry" class="stats"></div><p id="warnings" class="guide"></p>
+</div>
+<p id="drawError" class="error" role="alert"></p>
+<label id="verified" hidden><input type="checkbox" id="review">I checked the size, cut layers and number of starts for one part.</label>
 </div>
 </section>
 <section><h2><span>2</span>Tell us about the job</h2>
@@ -52,9 +69,28 @@
 <div class="grid" id="timed" hidden>
 <label class="field">My price is for<select name="period"><option value="hour">One hour</option><option value="minute">One minute</option></select></label>
 </div>
+<div id="parameters" hidden>
+<h3>Sheet and machine</h3>
+<div class="grid" id="physical">
+<label class="field">Sheet material type<select name="metal"></select></label>
+<label class="field">Sheet thickness (mm)<input id="thickness" name="thickness" inputmode="decimal" list="sizes" value="3"><datalist id="sizes"></datalist></label>
+</div>
+<p class="guide">Weight uses the rectangle around the part plus the edge allowance on each side. Check the density for your grade.</p>
+<div class="grid" id="process">
+<label class="field">Laser output<select name="laser"><option>1 kW</option><option>1.5 kW</option><option selected>2 kW</option><option>3 kW</option><option>4 kW</option><option>6 kW</option><option>8 kW</option><option>12 kW</option><option>Other</option></select></label>
+<label class="field">Cutting gas<select name="assist"><option>Compressed air</option><option>Nitrogen</option><option>Oxygen</option><option>Other</option></select></label>
+</div>
+<p class="guide">Use the average cutting speed and start time from a job on this machine, material, thickness and gas. Laser output alone cannot predict speed or power use.</p>
+<div class="grid" id="times"></div>
+<details id="tuning"><summary>Adjust the number of starts per part ▾</summary><div class="grid" id="manualStarts"></div></details>
+<div id="profileBar"><button type="button" id="saveProfile" class="outline">Save cutting speeds</button><button type="button" id="recallProfile">Use saved speeds</button></div>
+<div id="profileStatus" role="status"></div>
+<div id="planTotals" hidden><h3>All pieces together</h3><div class="stats" id="results"></div><p id="timeMath"></p></div>
+</div>
 <div id="workshop" hidden>
 <p class="guide">Use the time for <b>all pieces together</b>. Enter zero for any cost you already counted elsewhere.</p>
 <div class="grid" id="shopInputs"></div>
+<p class="guide" id="chargeNote" hidden>Use your workshop rates above. If you have one hourly rate that covers everything, enter it under Machine cost and keep the costs it covers at zero.</p>
 </div>
 </section>
 <section><h2><span>3</span>Who pays for the sheet?</h2>
@@ -67,6 +103,7 @@
 </select></label>
 </div>
 <div class="grid" id="sheetPrice" hidden></div>
+<label id="massChoice" hidden><input type="checkbox" id="manualMass">Use the actual sheet weight for this batch instead</label>
 <div class="grid" id="weightPrice" hidden><label class="field wide">Weight unit<select name="unit"><option value="kg">Kilograms (kg)</option><option value="lb">Pounds (lb)</option></select></label></div>
 </section>
 <section class="last">
@@ -75,6 +112,14 @@
 <p class="guide">Tax is added once to the full price. If your rates already include tax, leave this at zero.</p>
 </details>
 </section>
+<section class="last"><details id="quoteDetails"><summary><b>Quotation details &amp; logo</b><small>Optional</small><svg class="icon"><use href="#down"/></svg></summary>
+<div class="grid"><label class="field">Workshop name<input name="company" maxlength="80" placeholder="Your business"></label>
+<label class="field">Workshop contact<input name="contact" maxlength="95" placeholder="Phone or email"></label>
+<label class="field">Prepared for<input name="client" maxlength="80" placeholder="Customer name"></label>
+<label class="field">Quote number<input name="ref" maxlength="35" placeholder="e.g. Q-001"></label>
+<label class="field wide">Note to customer<input name="message" maxlength="160" placeholder="e.g. Price valid for 7 days"></label></div>
+<div class="loadBar"><label class="loadLabel">Choose PNG or JPG<input id="logoFile" type="file" accept="image/png,image/jpeg"></label><img hidden id="badge" alt="Workshop logo"><button type="button" id="removeBadge" hidden>Remove</button></div><small id="logoInfo">Logo up to 1 MB. Check print preview before sharing.</small>
+</details></section>
 </form>
 <div class="side">
 <aside id="estimate" aria-label="Your estimate" tabindex="-1">
@@ -102,21 +147,22 @@
 <div class="breakdown">
 <div class="summaryHead"><h3>Price breakdown</h3><span id="code">NPR</span></div>
 <div id="empty"></div>
-<div id="lines"></div>
+<div id="drawingRecap" hidden></div><div id="lines"></div>
 <div id="summaryNote"></div>
 </div>
 <div class="actions">
 <button id="print" class="primary" disabled><svg class="icon"><use href="#printIcon"/></svg>Print / Save PDF</button>
 <button id="copy" class="outline" disabled><svg class="icon"><use href="#copyIcon"/></svg>Copy estimate</button>
+<div class="files"><button id="save" disabled>Save job</button><button id="excel" disabled>Excel · internal</button></div>
 <button id="internal" hidden disabled>Print workshop costs</button>
-<small id="shareHint">Customer copies hide your internal costs.</small>
+<small id="shareHint">Print and copy hide costs. Excel includes internal rates.</small>
 <div id="feedback" role="status"></div>
 </div>
 </aside>
-<div class="privacy"><svg class="icon"><use href="#lock"/></svg>Job details stay in this tab. Save before closing.</div>
+<div class="privacy"><svg class="icon"><use href="#lock"/></svg>Saved jobs stay in this browser on this device.</div>
 </div></div>
 <a id="jump" href="#estimate" hidden><span>View total ↓</span><strong id="mobileTotal"></strong></a>
-<footer>Laser Job Cost &nbsp; · &nbsp; v0.2.0 &nbsp; · &nbsp; <a href="https://github.com/devrites/laser-job-cost" target="_blank" rel="noopener">Source on GitHub</a></footer>
+<footer>Laser Job Cost &nbsp; · &nbsp; v0.3.0 &nbsp; · &nbsp; <a href="https://github.com/devrites/laser-job-cost" target="_blank" rel="noopener">Source on GitHub</a></footer>
 </main>
 <dialog id="dialog" aria-labelledby="dialogTitle">
 <div class="dialogTop"><h2 id="dialogTitle"></h2><button id="close" aria-label="Close dialog">×</button></div>

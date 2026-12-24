@@ -66,6 +66,7 @@ addField('weightPrice','kg','Weight for all pieces','kg',{positive:true,hint:'In
 addField('weightPrice','priceKg','Price per kilogram','$',{positive:true});
 addField('extraInputs','extras','Extra cost for the whole job','$',{optional:true,hint:'For example, delivery or finishing.'});
 addField('extraInputs','tax','Tax to add','%',{optional:true});
+initDrawing();
 const prices = Object.keys(specs).filter(k=>specs[k].unit.startsWith('$'));
 const shopKeys = ['setup','run','machine','labor','power','energy','gas','overhead','markup'];
 const methods = {piece:['price'],time:['rate','minutes'],workshop:shopKeys};
@@ -88,7 +89,7 @@ function layout() {
   specs.price.wrap.hidden = mode !== 'piece';
   show('timed',mode==='time');
   byId('basics').classList.toggle('single',mode!=='piece');
-  show('workshop',mode==='workshop');
+  show('workshop',workshopMode());
   show('sheetPrice',material==='total');
   show('weightPrice',material==='weight');
   specs.kg.suffix.textContent=value('unit');
@@ -97,7 +98,7 @@ function layout() {
   byId('optionTag').textContent = check('tax')||check('extras')?'Check values':Number(value('tax'))||Number(value('extras'))?'Added':'Optional';
   byId('minus').disabled=Number(value('pieces'))<=1;
   byId('add').disabled=Number(value('pieces'))>=1e9;
-  show('internal',mode==='workshop');
+  show('internal',workshopMode());
   show('example',sample);
   show('fxNote',!!conversion);
   byId('fxNote').textContent=conversion;
@@ -119,9 +120,11 @@ function check(k) {
 
 function readJob() {
   const job={mode:value('mode'),material:value('material'),currency,period:value('period'),unit:value('unit'),title:value('title')};
+  if(drawingMode()) job.mode='workshop';
   const active=['pieces',...methods[job.mode],...materialKeys[job.material],'extras','tax'];
   let first = '';
   for (const k of ['pieces',...Object.keys(specs)]) {
+    if (drawingKeys.includes(k)) continue;
     const msg=active.includes(k)?check(k):'';
     const visible=!!msg && (touched.has(k)||!!value(k));
     const warning=byId(k+'Error');
@@ -158,8 +161,8 @@ function breakdown(parent,job,bill) {
     if (!n && !['material','cutting'].includes(key)) continue;
     let label = labels[key];
     if (key==='cutting') label=job.mode==='piece'?job.pieces+' × '+job.price:job.minutes+' min × '+job.rate+' / '+job.period;
-    if (key==='material' && job.material==='weight') label=job.kg+' '+job.unit+' × '+job.priceKg;
-    if (['machine','labor'].includes(key)) label+=' · '+(+job.setup + +job.run).toFixed(8).replace(/\.?0+$/,'')+' min';
+    if (key==='material' && job.material==='weight') label=(drawingMode()&&field('kg').readOnly?fmt(+job.kg,4):job.kg)+' '+job.unit+' × '+job.priceKg;
+    if (['machine','labor'].includes(key)) label+=' · '+fmt(+job.setup + +job.run,drawingMode()?3:8)+' min';
     if (['markup','overhead'].includes(key)) label+=' ('+job[key]+'%)';
     row(parent,label,money(n));
   }
@@ -172,7 +175,9 @@ function breakdown(parent,job,bill) {
 
 function render() {
   layout();
+  const drawMsg=drawingLayout();
   const result=readJob();
+  if(drawMsg) {result.error=drawMsg;result.problem=!!byId('drawError').textContent;delete result.bill;}
   current = result.bill?result:null;
   byId('lines').replaceChildren();
   byId('feedback').textContent='';
@@ -180,7 +185,7 @@ function render() {
   byId('empty').textContent=result.error||'';
   byId('empty').classList.toggle('problem',!!result.problem);
   byId('amountLabel').textContent=sample?'Example total':'Estimated total';
-  for (const id of ['copy','print','internal']) byId(id).disabled=!current;
+  for (const id of ['copy','print','internal','save','excel']) byId(id).disabled=!current;
   byId('total').textContent=current?money(result.bill.total):'—';
   byId('total').closest('.hero').classList.toggle('long',byId('total').textContent.length>12);
   byId('mobileTotal').textContent=byId('total').textContent;
@@ -202,6 +207,7 @@ function render() {
 // print action can add the workshop's costs and margin to the print document.
 function customerRows(job,bill) {
   const entries=[['Pieces',job.pieces],['Material',stockText[job.material]]];
+  if (drawingMode()) entries.push(['Sheet',value('metal')+' · '+value('thickness')+' mm']);
   if (+job.pieces>1) entries.push([bill.approximate?'Average per piece (rounded)':'Per piece',money(bill.average)]);
   if (+job.tax) entries.push(['Before tax',money(bill.subtotal)],['Tax ('+job.tax+'%)',money(bill.tax)]);
   entries.push(['Total',money(bill.total)]);
@@ -218,18 +224,31 @@ function buildPaper(internal) {
   paper.replaceChildren();
   if (!current) {paper.append(node('p','Finish the job details before printing.'));return;}
   const {job,bill}=current;
+  const header=node('div',undefined,'brand'),company=node('div');
+  if(value('company')) company.append(node('h2',value('company')));
+  if(value('contact')) company.append(node('p',value('contact')));
+  header.append(company);
+  if(!byId('badge').hidden) {
+    const logo=byId('badge').cloneNode();logo.removeAttribute('id');logo.className='brandLogo';header.append(logo);
+  }
+  if(value('company')||value('contact')||!byId('badge').hidden) paper.append(header);
   paper.append(node('h1',heading(internal)),node('p',new Date().toLocaleDateString('en-GB',{dateStyle:'long'})+'  •  '+currency));
+  if(value('ref')) paper.append(node('p','Quote #'+value('ref')));
+  if(value('client')) paper.append(node('p','Prepared for '+value('client')));
   if (job.title) paper.append(node('h2',job.title));
   if (internal) {
     paper.append(node('p',methodLabel[job.mode]+' · '+job.pieces+' pieces · '+stockText[job.material]));
+    if(drawingMode()) row(paper,'Sheet',value('metal')+' · '+value('thickness')+' mm','internalLine');
+    for(const [label,n] of drawingRows()) row(paper,label,typeof n==='number'?fmt(n,5):n,'internalLine');
     for (const k of [...shopKeys,...materialKeys[job.material],'extras','tax']) {
-      row(paper,specs[k].label.textContent,job[k]+' '+specs[k].suffix.textContent);
+      row(paper,specs[k].label.textContent,job[k]+' '+specs[k].suffix.textContent,'internalLine');
     }
     paper.append(node('h2','Price breakdown'));
     breakdown(paper,job,bill);
   } else {
     for (const [label,n] of customerRows(job,bill)) row(paper,label,n,label==='Total'?'final':'');
   }
+  if(value('message')) paper.append(node('p',value('message'),'customerNote'));
   paper.append(node('p',note(job),'printNote'));
 }
 let internalPrint=false;
@@ -245,7 +264,7 @@ byId('internal').onclick=()=>printEstimate(true);
 byId('copy').onclick=async()=>{
   if (!current) return;
   const {job,bill}=current;
-  const text=[heading(false),job.title,...customerRows(job,bill).map(([l,n])=>l+' — '+n),note(job)].filter(Boolean).join('\n');
+  const text=[value('company'),value('contact'),heading(false),value('ref')?'Quote #'+value('ref'):'',value('client')?'Prepared for '+value('client'):'',job.title,...customerRows(job,bill).map(([l,n])=>l+' — '+n),value('message'),note(job)].filter(Boolean).join('\n');
   try {
     await navigator.clipboard.writeText(text);
     byId('feedback').textContent='Estimate copied. Paste it into a message.';
@@ -282,7 +301,7 @@ function choices(...buttons) {
   return group;
 }
 function confirmReplace(title,action,callback) {
-  const hasJob=[...Object.keys(specs),'title'].some(k=>value(k))||value('pieces')!=='1';
+  const hasJob=!!drawing.doc||!byId('badge').hidden||[...Object.keys(specs),'title','client','company','contact','message','ref'].some(k=>value(k)&&value(k)!==field(k).defaultValue)||value('pieces')!=='1';
   if (!hasJob) return callback();
   const body=panel(title);
   body.append(node('p','This will clear the current job. Save a copy first if you need it.'),
@@ -296,15 +315,22 @@ byId('help').onclick=()=>{
     'Choose By piece if you know the price of one part. For example, 5 pieces at 20 each cost 100.',
     'Choose By time if the shop charges by the hour or minute. Ask for the time for all pieces together. At 60 per hour, 30 minutes cost 30.',
     'Choose Workshop costs only if you know your machine and operating costs. Ask the operator for any missing values.',
+    'Choose From a DXF drawing to measure one flat part. Check the preview, enter the speed from a similar job and choose your rates. Use Try a sample part for a walkthrough.',
     'Add the sheet price once. Skip it if the customer brings the sheet or the shop already included it.',
     'Add extra charges or tax only if needed. Check the total, then print or copy your estimate.'
   ]) steps.append(node('li',msg));
-  body.append(steps,node('p','Use a dot for decimals. Enter 1250.50 without a thousands separator. Prices are not saved after closing or refreshing.'),button('Got it',closeDialog,'primary'));
+  body.append(steps,node('p','Use a dot for decimals. Enter 1250.50 without a thousands separator. Use Save job to keep a copy in this browser before closing or refreshing.'),button('Got it',closeDialog,'primary'));
 };
 
 function resetJob(example) {
   const mode=value('mode');
+  drawing.requested++;
+  clearDrawing();
+  setBadge('');
   form.reset();
+  for(const k of ['run','kg']) field(k).readOnly=false;
+  field('unit').disabled=false;
+  for(const id of ['layers','tuning','quoteDetails'])byId(id).open=false;
   field('mode').value=example?mode:'piece';
   sample=example;conversion='';touched.clear();
   byId('options').open=false;
@@ -315,8 +341,13 @@ function resetJob(example) {
       workshop:{material:'weight',kg:4,priceKg:300,setup:15,run:30,machine:800,labor:200,
         power:10,energy:12,gas:180,extras:100,overhead:10,markup:20}
     };
+    examples.drawing={...examples.workshop,title:'Mounting plate · 120 × 80 mm',speed:2000,pierce:0.5,delay:2,edge:2};
+    if(mode==='drawing') {
+      loadDrawing(samplePart(),'Example mounting plate.dxf');
+      byId('review').checked=true;
+    }
     for (const [k,n] of Object.entries({...common,...examples[mode]})) field(k).value=String(n);
-    byId('options').open=mode==='workshop';
+    byId('options').open=workshopMode();
   }
   render();
   window.scrollTo(0,0);
@@ -327,9 +358,11 @@ byId('leaveSample').onclick=()=>resetJob(false);
 form.onsubmit=e=>e.preventDefault();
 form.addEventListener('input',e=>{
   const key=e.target.name;
+  if(e.target.type==='file') return;
   touched.add(key);
+  updateDrawing(key,e.target);
   if (key==='mode' && value('mode')==='workshop' && !touched.has('material') && !sample) field('material').value='weight';
-  if (key==='mode' && value('mode')!=='workshop' && !touched.has('material') && !sample && !value('kg') && !value('priceKg')) field('material').value='included';
+  if (key==='mode' && !workshopMode() && !touched.has('material') && !sample && !value('kg') && !value('priceKg')) field('material').value='included';
   if (key==='period') {field('rate').value='';touched.delete('rate');}
   if (key==='unit') {
     for(const k of ['kg','priceKg']) {field(k).value='';touched.delete(k);}
@@ -338,6 +371,7 @@ form.addEventListener('input',e=>{
 });
 for (const [id,direction] of [['minus',-1],['add',1]]) {
   byId(id).onclick=()=>{
+    if(drawingMode()&&byId('manualMass').checked)field('kg').value='';
     field('pieces').value=String(Math.min(1e9,Math.max(1,(Number.parseInt(value('pieces'),10)||0)+direction)));
     render();
   };
@@ -416,5 +450,6 @@ if (typeof IntersectionObserver === 'function') {
   });
   observer.observe(byId('estimate'));
 }
+initExports();
 setCurrency('NPR');
 render();
