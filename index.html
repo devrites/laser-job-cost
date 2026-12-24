@@ -1,127 +1,127 @@
 <!doctype html>
 <html lang="en">
+<head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Laser Job Cost • Workshop estimator</title>
-<style>
-*{box-sizing:border-box}body{margin:0;background:#f1f4f5;color:#132e3b;font:15px/1.5 system-ui,sans-serif}
-main{width:min(1080px,94%);margin:32px auto}
-header,nav,.row,.heading{display:flex;align-items:center;justify-content:space-between;gap:10px}
-h1,h2,p{margin:0}h1{font-size:clamp(25px,4vw,36px);letter-spacing:-1.4px}h2{font-size:17px}
-small,.tag{font-size:11px;letter-spacing:1.5px;text-transform:uppercase;font-weight:750}
-small{color:#056f67}nav{gap:8px}button,select,input{color:inherit;font:inherit;background:white;border:1px solid #c2cfd4;border-radius:7px;padding:9px 11px;min-width:0}
-button{font-size:14px;cursor:pointer;font-weight:620}button:last-child{background:#086961;border-color:#086961;color:white}button:hover{filter:brightness(.95)}button:disabled{opacity:.45}
-:focus-visible{outline:3px solid #19ac9f;outline-offset:1px}
-.notice{background:#fff5dc;color:#674810;padding:12px 16px;margin:18px 0;border-radius:8px;font-size:14px}
-.layout{display:grid;grid-template-columns:1.55fr 1fr;gap:20px;align-items:start}
-form,aside{border:1px solid #dce4e7;background:white;border-radius:14px;overflow:hidden}
-section{padding:18px 22px}section+section{border-top:1px solid #e1e8ea}
-.grid{display:grid;grid-template-columns:1fr 1fr;gap:12px 16px;margin-top:12px}
-label{font-size:13px;font-weight:580;color:#39515b;display:flex;flex-direction:column;justify-content:space-between;gap:5px}
-input,select{font-size:16px;width:100%;font-weight:500;color:#14323f;font-variant-numeric:tabular-nums}
-input:invalid{border-color:#ce4625;background:#fff5f4}
-aside{position:sticky;top:12px}.summary{background:#113544;color:white;padding:22px}.tag{color:#a1e8d8}
-#total{font-size:clamp(26px,3.4vw,37px);line-height:1.2;margin:8px 0 14px;font-weight:670;letter-spacing:-1px;overflow-wrap:anywhere}
-#unit{color:#a1e8d8}.row{font-size:14px;margin:9px 0;flex-wrap:wrap;font-variant-numeric:tabular-nums}
-.bar{height:10px;display:flex;border-radius:5px;overflow:hidden;margin:14px 0 18px;background:#eee}
-i{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:8px}
-.sub{border-top:1px solid #dce4e7;font-weight:700;padding-top:12px}
-.note{font-size:13px;color:#46616d;line-height:1.6;margin-top:10px}
-#err{color:#ffddaf} [hidden]{display:none}
-@media(max-width:800px){.layout{grid-template-columns:1fr}aside{position:static}header{flex-wrap:wrap}main{margin:16px auto}section{padding:15px}.grid{gap:12px}}
-@media print{body{background:white}main{margin:0;width:100%}nav{display:none}.layout{grid-template-columns:1.5fr 1fr;gap:10px}.summary,.tag,#unit{color:black;background:white}section,.summary{padding:12px}input,select{padding:4px}.bar{display:none}aside{position:static}*{print-color-adjust:exact}}
-</style>
-<main>
-<header><div><small>Workshop tools &nbsp; / &nbsp; Pilot 0.1</small><h1>Laser job cost</h1></div>
-<nav><button id="reset">Reset example</button><button id="print">Print / PDF</button></nav></header>
-<p class="notice"><b>Illustrative inputs.</b> Replace all sample values with verified job data before relying on an estimate. All amounts are in NPR.</p>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Laser Job Cost · Laser cutting calculator</title>
+<meta name="description" content="Work out a laser cutting price by piece, by time or from workshop costs. Print a customer estimate in your currency. Runs offline.">
+<link rel="stylesheet" href="style.css">
+<script src="estimate.js" defer></script>
+<script src="app.js" defer></script>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+<symbol viewBox="0 0 24 24" id="world"><circle cx="12" cy="12" r="9.4"/><ellipse cx="12" cy="12" rx="4" ry="9.4"/><path d="M3 12h18"/></symbol>
+<symbol viewBox="0 0 24 24" id="book"><circle cx="12" cy="12" r="9.5"/><path d="M9 9a3 3 0 1 1 4.5 2.6Q12 12.4 12 14M12 17v.2"/></symbol>
+<symbol viewBox="0 0 24 24" id="plus"><path d="M5 12h14M12 5v14"/></symbol>
+<symbol viewBox="0 0 24 24" id="down"><path d="m6 9 6 6 6-6"/></symbol>
+<symbol viewBox="0 0 24 24" id="printIcon"><path d="M6 8V3h12v5m-12 9H3V8h18v9h-3M6 13h12v8H6zM17 10.5h1"/></symbol>
+<symbol viewBox="0 0 24 24" id="copyIcon"><rect x="8" y="8" width="12" height="13" rx="2"/><path d="M5 16H4V3h12v2"/></symbol>
+<symbol viewBox="0 0 24 24" id="pieceIcon"><path d="m2 8 10-5 10 5-10 5zM2 12l10 5 10-5M2 16l10 5 10-5"/></symbol>
+<symbol viewBox="0 0 24 24" id="timeIcon"><circle cx="12" cy="12" r="9.5"/><path d="M12 6v6l4 2"/></symbol>
+<symbol viewBox="0 0 24 24" id="shopIcon"><rect x="4" y="2" width="16" height="20" rx="2"/><path d="M8 6h8v3H8zM8 13h.3M12 13h.3M16 13h.3M8 17h.3M12 17h.3M16 17h.3"/></symbol>
+<symbol viewBox="0 0 24 24" id="sampleIcon"><path d="M4 3h16v18H4zM8 8h8M8 12h6M8 16h4"/></symbol>
+<symbol viewBox="0 0 24 24" id="lock"><rect x="5" y="10" width="14" height="11" rx="2"/><path d="M8 10V7a4 4 0 1 1 8 0v3M12 14v3"/></symbol>
+</defs></svg>
+<header><div class="wrap nav">
+<div class="logo"><svg viewBox="0 0 40 40" width="39" height="39" aria-hidden="true"><rect width="40" height="40" rx="11" fill="#103f40"/><path fill="#fff" d="M7 26 20 20 33 26 20 32Z"/><path fill="#ff9362" d="M16 6h8v6l-2.5 3h-3L16 12z"/><path d="M20 15v11m-6-10 2 3m10-3-2 3" stroke="#ff9362" stroke-width="2" stroke-linecap="round"/></svg> Laser Job Cost</div>
+<nav><button id="help" aria-label="How it works"><svg class="icon"><use href="#book"/></svg>How it works</button>
+<button id="reset" class="outline"><svg class="icon"><use href="#plus"/></svg>New job</button></nav>
+</div></header>
+<main class="wrap">
+<div class="intro"><div><h1>Price a laser cutting job</h1><p>Choose the price you know. We’ll work out the total.</p></div>
+<button class="outline" id="currency" aria-haspopup="dialog"><svg class="icon"><use href="#world"/></svg><span id="currencyLabel">NPR · Nepalese Rupee</span><svg class="icon"><use href="#down"/></svg></button></div>
+<noscript>Enable JavaScript in your browser to use this calculator.</noscript>
+<div id="example" hidden><b>Example only.</b> These prices are made up. <button id="leaveSample">Start my own job</button></div>
+<div id="fxNote" hidden></div>
 <div class="layout">
-<form autocomplete="off">
-<section><h2>01 &nbsp; Batch details</h2><div class="grid" id="job">
-<label>Stock description<input name="stock" value="Stainless steel · 3 mm" maxlength="60"></label>
-</div><p class="note">Use totals for the entire batch. Include allocated scrap in the mass, or enter zero mass for customer-supplied material.</p></section>
-<section><h2>02 &nbsp; Workshop rates</h2><div class="grid" id="rates"></div>
-<p class="note">Machine and labor apply during setup and running. Power and gas apply during running only. Enter average electrical demand, including auxiliaries, separate from laser optical output.</p></section>
-<section><h2>03 &nbsp; Pricing</h2><div class="grid" id="pricing"></div>
-<p class="note">Overhead applies to all direct costs, including stock. Markup applies to the resulting cost. Leave out charges already included in other rates.</p></section>
+<form id="job" autocomplete="off" novalidate>
+<section><div class="sectionTitle"><h2><span>1</span>How do you charge?</h2><button id="demo" type="button"><svg class="icon"><use href="#sampleIcon"/></svg>Try example</button></div>
+<div class="modes" role="radiogroup" aria-label="Pricing method">
+<label><input type="radio" name="mode" value="piece" checked><svg class="icon"><use href="#pieceIcon"/></svg><b>By piece</b><small>I know the price for one part.</small></label>
+<label><input type="radio" name="mode" value="time"><svg class="icon"><use href="#timeIcon"/></svg><b>By time</b><small>I know the price per minute or hour.</small></label>
+<label><input type="radio" name="mode" value="workshop"><svg class="icon"><use href="#shopIcon"/></svg><b>Workshop costs</b><small>I want to add up my costs.</small></label>
+</div>
+</section>
+<section><h2><span>2</span>Tell us about the job</h2>
+<div class="grid" id="basics">
+<label class="field wide">Job name <small>(optional)</small><input type="text" name="title" maxlength="85" placeholder="e.g. Steel brackets, 3 mm"></label>
+<div class="field"><label for="pieces">How many pieces?</label>
+<div class="box qty"><button type="button" id="minus" aria-label="Remove one piece">−</button><input id="pieces" name="pieces" type="text" inputmode="numeric" maxlength="10" value="1" aria-describedby="piecesError"><button type="button" id="add" aria-label="Add one piece">+</button></div><small class="error" id="piecesError" hidden></small></div>
+</div>
+<div class="grid" id="timed" hidden>
+<label class="field">My price is for<select name="period"><option value="hour">One hour</option><option value="minute">One minute</option></select></label>
+</div>
+<div id="workshop" hidden>
+<p class="guide">Use the time for <b>all pieces together</b>. Enter zero for any cost you already counted elsewhere.</p>
+<div class="grid" id="shopInputs"></div>
+</div>
+</section>
+<section><h2><span>3</span>Who pays for the sheet?</h2>
+<div class="grid">
+<label class="field wide"><span class="sr">Sheet material</span><select name="material">
+<option value="included">Sheet included in my rate</option>
+<option value="customer">Customer brings the sheet</option>
+<option value="total">Add a sheet price</option>
+<option value="weight">Use sheet weight</option>
+</select></label>
+</div>
+<div class="grid" id="sheetPrice" hidden></div>
+<div class="grid" id="weightPrice" hidden><label class="field wide">Weight unit<select name="unit"><option value="kg">Kilograms (kg)</option><option value="lb">Pounds (lb)</option></select></label></div>
+</section>
+<section class="last">
+<details id="options"><summary><b>Extra charges &amp; tax</b><small id="optionTag">Optional</small><svg class="icon"><use href="#down"/></svg></summary>
+<div class="grid" id="extraInputs"></div>
+<p class="guide">Tax is added once to the full price. If your rates already include tax, leave this at zero.</p>
+</details>
+</section>
 </form>
-<aside aria-live="polite"><div class="summary"><div class="tag">Batch price &nbsp; / &nbsp; Before tax</div>
-<div id="total"></div><div id="unit"></div><div id="err"></div></div>
-<section id="details"><div class="heading"><h2>Cost breakdown</h2><small>NPR</small></div><div class="bar" id="bar"></div>
-<div id="rows"></div></section>
-<section><h2>How to check this estimate</h2><p class="note">Start with a completed job. Enter the planned run time and compare the result with a second estimate using the logged time. Check actual material use, setup and gas separately.</p>
-<p class="note">Stock description is a label only. This tool does not predict cutting speed. Data stays in this page and resets on reload.</p></section>
-</aside></div>
+<div class="side">
+<aside id="estimate" aria-label="Your estimate" tabindex="-1">
+<div class="hero">
+<svg viewBox="0 0 210 168" class="laser" aria-hidden="true">
+<defs>
+<linearGradient id="steel" gradientTransform="rotate(25)"><stop stop-color="#689e98"/><stop offset=".38" stop-color="#c3e7db"/><stop offset="1" stop-color="#659e99"/></linearGradient>
+<linearGradient id="tube"><stop stop-color="#518780"/><stop offset=".28" stop-color="#e5f5ed"/><stop offset=".58" stop-color="#82b7ad"/><stop offset="1" stop-color="#366463"/></linearGradient>
+<radialGradient id="heat"><stop stop-color="#fff6c7"/><stop offset=".22" stop-color="#ffac51"/><stop offset="1" stop-color="#ff6b2a" stop-opacity="0"/></radialGradient>
+<pattern id="mesh" width="36" height="20" patternUnits="userSpaceOnUse"><path d="M0 0 36 20M36 0 0 20" stroke="#9bd2c7" stroke-opacity=".17" stroke-width=".7"/></pattern>
+<g id="plate"><path d="m16 105 92-47 91 47v7l-91 47-92-47z" fill="#397474" stroke="#81b2ab"/><path d="m16 105 92 47v7l-92-47z" fill="#234e4f"/><path d="m16 105 92-47 91 47-91 47z" fill="url(#steel)" stroke="#c9ece1"/>
+<path d="m54 105 54-27 53 27-53 28z" fill="none" stroke="#245154" stroke-width="1.2"/>
+<g fill="#234e4f" stroke="#c5e9e1"><ellipse cx="38" cy="105" rx="7" ry="3.8"/><ellipse cx="176" cy="105" rx="7" ry="3.8"/><ellipse cx="108" cy="140" rx="7" ry="3.8"/><ellipse cx="108" cy="70" rx="7" ry="3.8"/><ellipse cx="108" cy="105" rx="24" ry="12"/></g></g>
+</defs>
+<path fill="url(#mesh)" d="M0 0h210v168H0z"/>
+<use href="#plate" opacity=".55" y="4"/><use href="#plate" y="-10"/>
+<path d="M108 68 54 95l25 13" stroke="#ff7538" stroke-width="2.6" fill="none"/>
+<g fill="url(#tube)" stroke="#243f41" stroke-width=".7"><path d="M58-15h42v43q-21 11-42 0z"/><path d="M54 12q25 12 50 0v20q-25 14-50 0z"/><path d="M59 35q20 9 40 0L90 55q-11 6-22 0z"/><path d="M69 56q10 4 20 0l-5 14H74z" fill="#ec9260"/></g>
+<path d="M79 70v38" stroke="#ff752c" stroke-width="5"/><path d="M79 70v38" stroke="#fff8ce" stroke-width="1.6"/>
+<circle cx="79" cy="108" r="28" fill="url(#heat)"/>
+<path d="M73 111 52 120m21-14-30-8m42 12 20 10m-18-15 22-11m-33 21-7 16m15-19 7 12m5-40 7-8m-43 8-8-6" stroke="#ffd394" stroke-linecap="round" stroke-width="1.8"/>
+</svg>
+<div class="heroContent"><div id="amountLabel">Estimated total</div><div role="status" aria-atomic="true"><div id="total">—</div><div id="average"></div></div></div>
+</div>
+<div class="breakdown">
+<div class="summaryHead"><h3>Price breakdown</h3><span id="code">NPR</span></div>
+<div id="empty"></div>
+<div id="lines"></div>
+<div id="summaryNote"></div>
+</div>
+<div class="actions">
+<button id="print" class="primary" disabled><svg class="icon"><use href="#printIcon"/></svg>Print / Save PDF</button>
+<button id="copy" class="outline" disabled><svg class="icon"><use href="#copyIcon"/></svg>Copy estimate</button>
+<button id="internal" hidden disabled>Print workshop costs</button>
+<small id="shareHint">Customer copies hide your internal costs.</small>
+<div id="feedback" role="status"></div>
+</div>
+</aside>
+<div class="privacy"><svg class="icon"><use href="#lock"/></svg>Job details stay in this tab. Save before closing.</div>
+</div></div>
+<a id="jump" href="#estimate" hidden><span>View total ↓</span><strong id="mobileTotal"></strong></a>
+<footer>Laser Job Cost &nbsp; · &nbsp; v0.2.0 &nbsp; · &nbsp; <a href="https://github.com/devrites/laser-job-cost" target="_blank" rel="noopener">Source on GitHub</a></footer>
 </main>
-<script src="estimate.js"></script>
-<script>
-const el = id => document.getElementById(id);
-const form = document.querySelector('form');
-const fields = [
-  ['job','pieces','Finished pieces',10], ['job','kg','Chargeable mass · kg',4],
-  ['job','priceKg','Stock · NPR/kg',300], ['job','setup','Setup · min',15], ['job','run','Run time · min',30],
-  ['rates','machine','Machine only · NPR/h',800], ['rates','labor','Labor · NPR/h',200],
-  ['rates','power','Average draw · kW',10], ['rates','energy','Electricity · NPR/kWh',12],
-  ['rates','gas','Assist gas · NPR/run hour',180], ['rates','extras','Other batch costs · NPR',100],
-  ['pricing','overhead','Overhead · %',10], ['pricing','markup','Markup on cost · %',20]
-];
-for(const [target,key,label,value] of fields) {
-  const wrap = document.createElement('label');
-  wrap.textContent = label;
-  const input = document.createElement('input');
-  Object.assign(input,{type:'number',name:key,required:true,defaultValue:String(value),
-    min:key==='pieces'?'1':key==='run'?'0.000001':'0',max:'1000000000',step:key==='pieces'?'1':'any'});
-  wrap.append(input);
-  el(target).append(wrap);
-}
-const money = new Intl.NumberFormat('en-US',{minimumFractionDigits:2,maximumFractionDigits:2});
-const names = {material:'Sheet material',machine:'Machine',labor:'Labor',electricity:'Electricity',gas:'Assist gas',extras:'Other costs',overhead:'Overhead'};
-const colors = ['#088578','#234e76','#d38928','#8575c4','#6eb3ce','#ae5a50','#749392'];
-function render(){
-  const data = Object.fromEntries(fields.map(([,key])=>[key,form.elements[key].valueAsNumber]));
-  el('details').hidden=true;
-  el('print').disabled=true;
-  el('total').textContent='—';
-  el('unit').textContent='';
-  el('err').textContent='Check the highlighted values. Use whole pieces and a positive run time.';
-  if(!form.checkValidity()) return;
-  let result;
-  try { result = estimate(data); } catch(error) {el('err').textContent=error.message;return;}
-  el('err').textContent='';
-  el('print').disabled=false;
-  el('details').hidden=false;
-  el('total').textContent='NPR '+money.format(result.total);
-  el('unit').textContent='NPR '+money.format(result.each)+' per piece  ·  '+data.pieces+' pcs';
-  el('rows').replaceChildren();
-  el('bar').replaceChildren();
-  function row(name,value,color,extra=''){
-    const line = document.createElement('div');
-    line.className='row '+extra;
-    const label = document.createElement('span');
-    if(color) {
-      const dot=document.createElement('i');
-      dot.style.background=color;
-      label.append(dot);
-      const segment=document.createElement('div');
-      segment.style.background=color;
-      segment.style.width=(result.cost ? value/result.cost*100 : 0)+'%';
-      el('bar').append(segment);
-    }
-    label.append(name);
-    const number = document.createElement('span');
-    number.textContent=money.format(value);
-    line.append(label,number);
-    el('rows').append(line);
-  }
-  Object.entries(result.costs).forEach(([key,value],i)=>row(names[key],value,colors[i]));
-  row('Batch cost',result.cost,null,'sub');
-  row('Markup',result.markup);
-  row('Price before tax',result.total,null,'sub');
-}
-form.oninput=render;
-form.onsubmit=event=>event.preventDefault();
-el('reset').onclick=()=>{form.reset();render()};
-el('print').onclick=()=>window.print();
-render();
-</script>
+<dialog id="dialog" aria-labelledby="dialogTitle">
+<div class="dialogTop"><h2 id="dialogTitle"></h2><button id="close" aria-label="Close dialog">×</button></div>
+<div id="dialogBody"></div>
+</dialog>
+<div id="paper"></div>
+</body>
 </html>

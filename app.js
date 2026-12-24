@@ -1,0 +1,420 @@
+'use strict';
+
+const byId = id => document.getElementById(id);
+const form = byId('job');
+const field = name => form.elements.namedItem(name);
+const value = name => field(name).value.trim();
+const show = (id, flag) => { byId(id).hidden = !flag; };
+function node(tag,text,cls) {
+  const el = document.createElement(tag);
+  if (text !== undefined) el.textContent = text;
+  if (cls) el.className = cls;
+  return el;
+}
+const C = LaserCost;
+const defaults = 'NPR INR USD EUR GBP AUD CAD JPY CNY AED SAR BDT PKR QAR KWD KRW SGD CHF NZD ZAR BRL MXN HKD MYR LKR THB IDR PHP VND NOK SEK DKK TRY PLN SEK KES NGN BHD OMR JOD'.split(' ');
+const fallbackCodes = 'AED AFN ALL AMD AOA ARS AUD AWG AZN BAM BBD BDT BGN BHD BIF BMD BND BOB BRL BSD BTN BWP BYN BZD CAD CDF CHF CLP CNY COP CRC CUP CVE CZK DJF DKK DOP DZD EGP ERN ETB EUR FJD FKP GBP GEL GHS GIP GMD GNF GTQ GYD HKD HNL HTG HUF IDR ILS INR IQD IRR ISK JMD JOD JPY KES KGS KHR KMF KPW KRW KWD KYD KZT LAK LBP LKR LRD LSL LYD MAD MDL MGA MKD MMK MNT MOP MRU MUR MVR MWK MXN MYR MZN NAD NGN NIO NOK NPR NZD OMR PAB PEN PGK PHP PKR PLN PYG QAR RON RSD RUB RWF SAR SBD SCR SDG SEK SGD SHP SLE SOS SRD SSP STN SYP SZL THB TJS TMT TND TOP TRY TTD TWD TZS UAH UGX USD UYU UZS VES VND VUV WST XAF XCD XCG XOF XPF YER ZAR ZMW ZWG'.split(' ');
+const currencyCodes = [...new Set([...defaults,...fallbackCodes])];
+const names = typeof Intl.DisplayNames === 'function' ? new Intl.DisplayNames(['en'],{type:'currency'}) : null;
+const currencyName = code => names?.of(code) || code;
+let currency = 'NPR', sample = false, conversion = '', current = null;
+let formatter;
+const money = n => formatter.format(n);
+const touched = new Set();
+const specs = {};
+const labels = {machine:'Machine',labor:'Worker',electricity:'Electricity',gas:'Gas or air',
+  material:'Sheet material',extras:'Other charges',overhead:'Shop expenses',markup:'Added profit',cutting:'Cutting'};
+
+// Each numeric input has a visible unit and an associated error message.
+function addField(parent, key, title, unit, options={}) {
+  const id = key+'Input';
+  const wrap = node('div',undefined,'field '+(options.wide?'wide ':'')+key+'Field');
+  const label = node('label',title);
+  label.htmlFor = id;
+  const box = node('div',undefined,'box');
+  const input = node('input');
+  const suffix = node('span',unit);
+  suffix.id = key+'Unit';
+  const hint = node('small',options.hint || '','hint');
+  hint.id = key+'Hint';
+  hint.hidden = !options.hint;
+  const error = node('small','','error');
+  error.id = key+'Error';
+  error.hidden = true;
+  Object.assign(input,{name:key,id,type:'text',inputMode:'decimal',maxLength:28,
+    placeholder:options.optional?'0':'Enter amount'});
+  input.setAttribute('aria-describedby',[suffix.id,hint.id,error.id].join(' '));
+  box.append(input,suffix);
+  wrap.append(label,box,hint,error);
+  byId(parent).append(wrap);
+  specs[key]={...options,unit,title,wrap,label,hint,suffix};
+}
+addField('basics','price','Price for one piece','$',{positive:true});
+addField('timed','rate','Price for one hour','$',{positive:true});
+addField('timed','minutes','Total time for all pieces','min',{positive:true,wide:true,hint:'For 1 hour and 15 minutes, enter 75. Ask the shop if you’re unsure.'});
+addField('shopInputs','setup','Time to set up','min');
+addField('shopInputs','run','Time to cut all pieces','min',{positive:true});
+addField('shopInputs','machine','Machine cost per hour','$',{hint:'Include wear and maintenance.'});
+addField('shopInputs','labor','Worker cost per hour','$',{hint:'Setup and cutting both count.'});
+addField('shopInputs','power','Average power used','kW',{hint:'Use the measured power drawn while cutting, including accessories.'});
+addField('shopInputs','energy','Electricity price per unit','$/kWh',{hint:'Use the rate from the electricity bill.'});
+addField('shopInputs','gas','Gas or air per cutting hour','$',{hint:'Count compressor power only once.'});
+addField('shopInputs','overhead','Shop expenses','%',{hint:'Added to all costs, including material.'});
+addField('shopInputs','markup','Profit added to cost','%',{hint:'For 20 on every 100 of cost, enter 20.',wide:true});
+addField('sheetPrice','sheet','Sheet price for all pieces','$',{wide:true,positive:true});
+addField('weightPrice','kg','Weight for all pieces','kg',{positive:true,hint:'Include the waste charged to this job.'});
+addField('weightPrice','priceKg','Price per kilogram','$',{positive:true});
+addField('extraInputs','extras','Extra cost for the whole job','$',{optional:true,hint:'For example, delivery or finishing.'});
+addField('extraInputs','tax','Tax to add','%',{optional:true});
+const prices = Object.keys(specs).filter(k=>specs[k].unit.startsWith('$'));
+const shopKeys = ['setup','run','machine','labor','power','energy','gas','overhead','markup'];
+const methods = {piece:['price'],time:['rate','minutes'],workshop:shopKeys};
+const materialKeys = {included:[],customer:[],weight:['kg','priceKg'],total:['sheet']};
+const stockText = {included:'Sheet included',customer:'Customer supplies sheet',total:'Sheet charged separately',weight:'Sheet charged by weight'};
+const unitText = {kg:'kilogram',lb:'pound'};
+const methodLabel = {piece:'By piece',time:'By time',workshop:'Workshop costs'};
+
+function setCurrency(code) {
+  currency = code;
+  formatter = new Intl.NumberFormat('en-US',{style:'currency',currency,currencyDisplay:'code'});
+  byId('currencyLabel').textContent = code+' · '+currencyName(code);
+  byId('currency').setAttribute('aria-label','Change currency, '+byId('currencyLabel').textContent);
+  byId('code').textContent=currency;
+  for (const k of prices) specs[k].suffix.textContent=specs[k].unit.replace('$',currency);
+}
+
+function layout() {
+  const mode = value('mode'), material = value('material');
+  specs.price.wrap.hidden = mode !== 'piece';
+  show('timed',mode==='time');
+  byId('basics').classList.toggle('single',mode!=='piece');
+  show('workshop',mode==='workshop');
+  show('sheetPrice',material==='total');
+  show('weightPrice',material==='weight');
+  specs.kg.suffix.textContent=value('unit');
+  specs.priceKg.label.textContent='Price per '+unitText[value('unit')];
+  specs.rate.label.textContent='Price for one '+value('period');
+  byId('optionTag').textContent = check('tax')||check('extras')?'Check values':Number(value('tax'))||Number(value('extras'))?'Added':'Optional';
+  byId('minus').disabled=Number(value('pieces'))<=1;
+  byId('add').disabled=Number(value('pieces'))>=1e9;
+  show('internal',mode==='workshop');
+  show('example',sample);
+  show('fxNote',!!conversion);
+  byId('fxNote').textContent=conversion;
+}
+
+function check(k) {
+  const v = value(k);
+  if (k==='pieces') return /^\d+$/.test(v) && +v>=1 && +v<=1e9 ? '' : 'Enter a whole number from 1 to 1,000,000,000.';
+  const {optional,positive} = specs[k];
+  if (!v) return optional?'':positive?'Enter a number above zero.':'Enter an amount. Use 0 if there is no charge.';
+  try { C.parse(v); } catch {
+    if (v.includes(',')) return 'Remove commas. Use a dot for decimals, like 12.50.';
+    return 'Use 0 or more, up to 12 digits before the dot and 8 after it.';
+  }
+  if (positive && +v===0) return 'Enter a number above zero.';
+  if (k==='tax' && +v>100) return 'Enter a tax rate between 0 and 100.';
+  return '';
+}
+
+function readJob() {
+  const job={mode:value('mode'),material:value('material'),currency,period:value('period'),unit:value('unit'),title:value('title')};
+  const active=['pieces',...methods[job.mode],...materialKeys[job.material],'extras','tax'];
+  let first = '';
+  for (const k of ['pieces',...Object.keys(specs)]) {
+    const msg=active.includes(k)?check(k):'';
+    const visible=!!msg && (touched.has(k)||!!value(k));
+    const warning=byId(k+'Error');
+    warning.hidden=!visible;
+    field(k).setAttribute('aria-invalid',String(visible));
+    warning.textContent=visible?msg:'';
+    if (msg && !first) first=k;
+    if (active.includes(k)) job[k]=value(k)||'0';
+  }
+  if (first) {
+    const label=first==='pieces'?'How many pieces?':specs[first].label.textContent;
+    const problem=!!value(first)||touched.has(first);
+    return {problem,error:problem?label+' — '+check(first):'Enter “'+label+'” to see your total.'};
+  }
+  try {
+    const bill=C.calculate(job);
+    if (!bill.total) return {problem:true,error:'Enter at least one cost above zero to make an estimate.'};
+    return {job,bill};
+  } catch(e) {return {problem:true,error:e.message};}
+}
+
+function row(parent,label,amount,cls='') {
+  const line = node('div',undefined,'row '+cls);
+  line.append(node('span',label),node('strong',amount));
+  parent.append(line);
+}
+function breakdown(parent,job,bill) {
+  for (const [key,n] of Object.entries(bill.rows)) {
+    if (key==='markup' && job.mode==='workshop') row(parent,'Your cost',money(bill.cost),'sub');
+    if (key==='material' && ['included','customer'].includes(job.material)) {
+      row(parent,stockText[job.material],money(0));
+      continue;
+    }
+    if (!n && !['material','cutting'].includes(key)) continue;
+    let label = labels[key];
+    if (key==='cutting') label=job.mode==='piece'?job.pieces+' × '+job.price:job.minutes+' min × '+job.rate+' / '+job.period;
+    if (key==='material' && job.material==='weight') label=job.kg+' '+job.unit+' × '+job.priceKg;
+    if (['machine','labor'].includes(key)) label+=' · '+(+job.setup + +job.run).toFixed(8).replace(/\.?0+$/,'')+' min';
+    if (['markup','overhead'].includes(key)) label+=' ('+job[key]+'%)';
+    row(parent,label,money(n));
+  }
+  if (+job.tax) {
+    row(parent,'Before tax',money(bill.subtotal),'sub');
+    row(parent,'Tax ('+job.tax+'%)',money(bill.tax));
+  }
+  row(parent,'Total',money(bill.total),'final');
+}
+
+function render() {
+  layout();
+  const result=readJob();
+  current = result.bill?result:null;
+  byId('lines').replaceChildren();
+  byId('feedback').textContent='';
+  byId('paper').replaceChildren();
+  byId('empty').textContent=result.error||'';
+  byId('empty').classList.toggle('problem',!!result.problem);
+  byId('amountLabel').textContent=sample?'Example total':'Estimated total';
+  for (const id of ['copy','print','internal']) byId(id).disabled=!current;
+  byId('total').textContent=current?money(result.bill.total):'—';
+  byId('total').closest('.hero').classList.toggle('long',byId('total').textContent.length>12);
+  byId('mobileTotal').textContent=byId('total').textContent;
+  show('jump',!!current&&!summaryVisible);
+  byId('jump').firstChild.textContent=sample?'Example ↓':'View total ↓';
+  byId('average').textContent='';
+  byId('summaryNote').textContent='';
+  if (!current) return;
+  const {job,bill}=current;
+  const avg=(bill.approximate?'≈ ':'')+money(bill.average)+' per piece';
+  byId('average').textContent=+job.pieces>1?avg:'1 piece';
+  breakdown(byId('lines'),job,bill);
+  byId('summaryNote').textContent=(+job.tax?'Tax included in total.':'No tax added.')+
+    (bill.approximate?' The price per piece is rounded. Use the total for payment.':'');
+  buildPaper(false);
+}
+
+// Copy and print are separate from the screen breakdown. Only the internal
+// print action can add the workshop's costs and margin to the print document.
+function customerRows(job,bill) {
+  const entries=[['Pieces',job.pieces],['Material',stockText[job.material]]];
+  if (+job.pieces>1) entries.push([bill.approximate?'Average per piece (rounded)':'Per piece',money(bill.average)]);
+  if (+job.tax) entries.push(['Before tax',money(bill.subtotal)],['Tax ('+job.tax+'%)',money(bill.tax)]);
+  entries.push(['Total',money(bill.total)]);
+  return entries;
+}
+function note(job) {
+  return (+job.tax?'Tax included in total.':'No tax added.')+' Estimate only. Confirm the job and price with the workshop.'+(conversion?' '+conversion:'');
+}
+function heading(internal) {
+  return (sample?'EXAMPLE ONLY · ':'')+(internal?'Internal workshop costs':'Laser cutting estimate');
+}
+function buildPaper(internal) {
+  const paper=byId('paper');
+  paper.replaceChildren();
+  if (!current) {paper.append(node('p','Finish the job details before printing.'));return;}
+  const {job,bill}=current;
+  paper.append(node('h1',heading(internal)),node('p',new Date().toLocaleDateString('en-GB',{dateStyle:'long'})+'  •  '+currency));
+  if (job.title) paper.append(node('h2',job.title));
+  if (internal) {
+    paper.append(node('p',methodLabel[job.mode]+' · '+job.pieces+' pieces · '+stockText[job.material]));
+    for (const k of [...shopKeys,...materialKeys[job.material],'extras','tax']) {
+      row(paper,specs[k].label.textContent,job[k]+' '+specs[k].suffix.textContent);
+    }
+    paper.append(node('h2','Price breakdown'));
+    breakdown(paper,job,bill);
+  } else {
+    for (const [label,n] of customerRows(job,bill)) row(paper,label,n,label==='Total'?'final':'');
+  }
+  paper.append(node('p',note(job),'printNote'));
+}
+let internalPrint=false;
+function printEstimate(internal) {
+  if (!current) return;
+  internalPrint=internal;
+  buildPaper(internal);
+  try {window.print();} finally {internalPrint=false;buildPaper(false);}
+}
+window.addEventListener('beforeprint',()=>buildPaper(internalPrint));
+byId('print').onclick=()=>printEstimate(false);
+byId('internal').onclick=()=>printEstimate(true);
+byId('copy').onclick=async()=>{
+  if (!current) return;
+  const {job,bill}=current;
+  const text=[heading(false),job.title,...customerRows(job,bill).map(([l,n])=>l+' — '+n),note(job)].filter(Boolean).join('\n');
+  try {
+    await navigator.clipboard.writeText(text);
+    byId('feedback').textContent='Estimate copied. Paste it into a message.';
+  } catch {
+    const body=panel('Copy your estimate');
+    const area=node('textarea');
+    area.readOnly=true;
+    area.value=text;
+    area.setAttribute('aria-label','Customer estimate');
+    body.append(node('p','Select the text and choose Copy.'),area);
+    area.focus();area.select();
+  }
+};
+
+const dialog=byId('dialog');
+const closeDialog=()=>dialog.close();
+byId('close').onclick=closeDialog;
+function panel(title) {
+  byId('dialogTitle').textContent=title;
+  const body=byId('dialogBody');
+  body.replaceChildren();
+  if (!dialog.open) dialog.showModal();
+  dialog.scrollTop=0;
+  return body;
+}
+function button(label,action,cls='outline') {
+  const btn=node('button',label,cls);
+  btn.type='button';btn.onclick=action;
+  return btn;
+}
+function choices(...buttons) {
+  const group=node('div',undefined,'choices');
+  group.append(...buttons);
+  return group;
+}
+function confirmReplace(title,action,callback) {
+  const hasJob=[...Object.keys(specs),'title'].some(k=>value(k))||value('pieces')!=='1';
+  if (!hasJob) return callback();
+  const body=panel(title);
+  body.append(node('p','This will clear the current job. Save a copy first if you need it.'),
+    choices(button('Keep my job',closeDialog),button(action,()=>{closeDialog();callback();},'primary')));
+}
+byId('help').onclick=()=>{
+  const body=panel('How it works');
+  const steps=node('ol');
+  for (const msg of [
+    'Choose your currency at the top. Use the same currency for every price.',
+    'Choose By piece if you know the price of one part. For example, 5 pieces at 20 each cost 100.',
+    'Choose By time if the shop charges by the hour or minute. Ask for the time for all pieces together. At 60 per hour, 30 minutes cost 30.',
+    'Choose Workshop costs only if you know your machine and operating costs. Ask the operator for any missing values.',
+    'Add the sheet price once. Skip it if the customer brings the sheet or the shop already included it.',
+    'Add extra charges or tax only if needed. Check the total, then print or copy your estimate.'
+  ]) steps.append(node('li',msg));
+  body.append(steps,node('p','Use a dot for decimals. Enter 1250.50 without a thousands separator. Prices are not saved after closing or refreshing.'),button('Got it',closeDialog,'primary'));
+};
+
+function resetJob(example) {
+  const mode=value('mode');
+  form.reset();
+  field('mode').value=example?mode:'piece';
+  sample=example;conversion='';touched.clear();
+  byId('options').open=false;
+  if (example) {
+    const common={pieces:10,title:'Steel brackets, 3 mm',material:'total',sheet:450};
+    const examples={
+      piece:{price:120},time:{minutes:30,period:'hour',rate:2400},
+      workshop:{material:'weight',kg:4,priceKg:300,setup:15,run:30,machine:800,labor:200,
+        power:10,energy:12,gas:180,extras:100,overhead:10,markup:20}
+    };
+    for (const [k,n] of Object.entries({...common,...examples[mode]})) field(k).value=String(n);
+    byId('options').open=mode==='workshop';
+  }
+  render();
+  window.scrollTo(0,0);
+}
+byId('demo').onclick=()=>confirmReplace('Load a made-up example?','Load example',()=>resetJob(true));
+byId('reset').onclick=()=>confirmReplace('Start a new job?','Clear job',()=>resetJob(false));
+byId('leaveSample').onclick=()=>resetJob(false);
+form.onsubmit=e=>e.preventDefault();
+form.addEventListener('input',e=>{
+  const key=e.target.name;
+  touched.add(key);
+  if (key==='mode' && value('mode')==='workshop' && !touched.has('material') && !sample) field('material').value='weight';
+  if (key==='mode' && value('mode')!=='workshop' && !touched.has('material') && !sample && !value('kg') && !value('priceKg')) field('material').value='included';
+  if (key==='period') {field('rate').value='';touched.delete('rate');}
+  if (key==='unit') {
+    for(const k of ['kg','priceKg']) {field(k).value='';touched.delete(k);}
+  }
+  render();
+});
+for (const [id,direction] of [['minus',-1],['add',1]]) {
+  byId(id).onclick=()=>{
+    field('pieces').value=String(Math.min(1e9,Math.max(1,(Number.parseInt(value('pieces'),10)||0)+direction)));
+    render();
+  };
+}
+
+// Changing the currency resets or converts every money field, even hidden
+// rates. Counts, weights, time, power and percentages never change.
+function changeCurrency(next) {
+  if (next===currency) return closeDialog();
+  const filled = prices.filter(k=>value(k)!=='');
+  const finish=()=>{setCurrency(next);closeDialog();render();};
+  if (!filled.length) {conversion='';return finish();}
+  const body=panel('Switch to '+next+'?');
+  body.append(node('p','You have prices in '+currency+'. Enter new prices or use your own exchange rate. Your quantities, times and percentages will stay the same.'));
+  const clear=button('Clear prices and use '+next,()=>{
+    for (const k of prices) {field(k).value='';touched.delete(k);}
+    conversion='';
+    finish();
+  },'primary');
+  const convert=button('Convert my prices',()=>{
+    const view=panel('Convert '+currency+' to '+next);
+    const label=node('label','1 '+currency+' equals how many '+next+'?');
+    const fx=node('input');
+    fx.type='text';fx.inputMode='decimal';fx.placeholder='Enter the exchange rate';fx.maxLength=28;
+    label.append(fx);
+    const info=node('p','Use a rate you have checked. This app does not fetch live rates. Each converted price is rounded to at most 8 decimal places.');
+    const warning=node('small','','error');warning.setAttribute('role','alert');
+    const apply=button('Apply rate',()=>{
+      const updates={};
+      try {
+        for (const k of filled) updates[k]=C.convert(value(k),fx.value);
+      } catch (e) {warning.textContent=e.message;return;}
+      for (const [k,v] of Object.entries(updates)) field(k).value=v;
+      conversion='Manual exchange rate used: 1 '+currency+' = '+fx.value.trim()+' '+next+'. Check converted prices.';
+      finish();
+    },'primary');
+    view.append(info,label,warning,choices(button('Back',()=>changeCurrency(next)),apply));
+    fx.focus();
+  });
+  const actions=choices(clear,convert,button('Keep '+currency,closeDialog));
+  actions.classList.add('stack');
+  body.append(actions);
+  clear.focus();
+}
+
+byId('currency').onclick=()=>{
+  const body=panel('Choose currency');
+  const input=node('input');
+  input.type='search';input.placeholder='Search by name or code, e.g. USD';
+  input.setAttribute('aria-label','Search currencies');
+  const list=node('div');list.id='list';
+  function filter() {
+    const q=input.value.trim().toLowerCase();
+    list.replaceChildren();
+    for (const code of currencyCodes) {
+      const name=currencyName(code);
+      if (!(code+' '+name).toLowerCase().includes(q)) continue;
+      const item=button('',()=>changeCurrency(code),'');
+      item.append(node('b',code),node('span',name));
+      item.setAttribute('aria-current',String(code===currency));
+      list.append(item);
+    }
+    if (!list.children.length) list.append(node('p','No matches. Try a three-letter currency code.'));
+    list.scrollTop=0;
+  }
+  body.append(input,list);
+  filter();input.oninput=filter;
+  input.onkeydown=e=>{if(e.key==='Enter' && list.querySelectorAll('button').length===1) list.querySelector('button').click();};
+  input.focus();
+};
+let summaryVisible=false;
+if (typeof IntersectionObserver === 'function') {
+  const observer=new IntersectionObserver(([entry])=>{
+    summaryVisible=entry.isIntersecting;
+    show('jump',!!current&&!summaryVisible);
+  });
+  observer.observe(byId('estimate'));
+}
+setCurrency('NPR');
+render();

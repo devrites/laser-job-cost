@@ -1,25 +1,27 @@
-# Checking a batch estimate
+# Checking an estimate
 
-## Try the sample
+Use synthetic examples for public feedback. Take care to keep workshop records private.
 
-Open the calculator with its defaults. For 10 parts, the sample batch costs NPR 2,420 before markup. The pre-tax price is NPR 2,904. Change only chargeable mass to zero. When the customer supplies stock, the batch costs NPR 1,100 before markup and the pre-tax price is NPR 1,320. The machine and labor amounts stay the same.
+## Quick checks
+
+Start a new job in NPR before each check. Use **Try example** after choosing a method.
+
+| Test | Expected total |
+| --- | ---: |
+| By piece, 10 pieces at 120 plus 450 in material | NPR 1,650 |
+| By time, 30 minutes at 2,400 per hour plus 450 in material | NPR 1,650 |
+| Workshop costs example, 15 minutes setup and 30 minutes cutting | NPR 2,904 |
+| Same workshop job with the customer bringing the sheet | NPR 1,320 |
+
+For a currency check, start with USD, 2 pieces, 10 each and no other charges. Switch to EUR with a fictional manual rate of 0.8. The total should be EUR 16.00. Clear prices when switching again. Check that the piece count is still 2 and the total is unavailable until a new price is entered.
 
 ## Compare with a completed job
 
-1. Choose a batch of identical parts. Use the original planned inputs if available. Keep all identifying details and actual rates offline.
-2. Record the displayed batch cost before markup. Compare it with the independently recorded cost for the same batch, using the same expense categories and excluding tax and profit. A customer invoice cannot establish actual cost.
-3. If the recorded cost is positive, calculate the percentage difference as 100 × (estimated cost − recorded cost) / recorded cost. A positive result means the estimate was high.
-4. Replace planned minutes with logged minutes. Observe how much of the difference remains. Then check stock allocation, setup and gas. If only actual inputs are available, describe this as a retrospective calculation check.
+1. Choose a batch of identical parts. Use original planned inputs, if available.
+2. In Workshop costs, compare **Your cost** to independently recorded costs for the same batch. Match the categories and exclude profit and tax from both.
+3. If recorded cost is positive, compute the percentage difference as 100 × (estimated cost − recorded cost) ÷ recorded cost. A positive value means the estimate was high.
+4. Replace planned minutes with logged minutes and check the remaining difference. Look at sheet allocation, setup, gas and compressor power. Label a check made with actual inputs only as retrospective.
 
-## Report a problem
+## Usability check
 
-Open a GitHub issue with the following details. Replace sensitive inputs with fictional values that still reproduce the problem.
-
-- Version or commit and browser
-- Scenario and units
-- Steps to reproduce
-- Expected result and calculation
-- Actual result
-- Suggested improvement, if any
-
-If your concern is a workshop policy, describe the policy without naming the shop. For example, explain whether it charges overhead on material or only on processing.
+Ask someone who has never operated a laser cutter to price five pieces at 20 each plus a single sheet charge of 15, then share the estimate. Record which step was unclear, whether they found the total of 115 and whether the customer copy omitted workshop costs. Obtain permission before quoting any feedback publicly.
