@@ -1,0 +1,127 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Laser Job Cost • Workshop estimator</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f1f4f5;color:#132e3b;font:15px/1.5 system-ui,sans-serif}
+main{width:min(1080px,94%);margin:32px auto}
+header,nav,.row,.heading{display:flex;align-items:center;justify-content:space-between;gap:10px}
+h1,h2,p{margin:0}h1{font-size:clamp(25px,4vw,36px);letter-spacing:-1.4px}h2{font-size:17px}
+small,.tag{font-size:11px;letter-spacing:1.5px;text-transform:uppercase;font-weight:750}
+small{color:#056f67}nav{gap:8px}button,select,input{color:inherit;font:inherit;background:white;border:1px solid #c2cfd4;border-radius:7px;padding:9px 11px;min-width:0}
+button{font-size:14px;cursor:pointer;font-weight:620}button:last-child{background:#086961;border-color:#086961;color:white}button:hover{filter:brightness(.95)}button:disabled{opacity:.45}
+:focus-visible{outline:3px solid #19ac9f;outline-offset:1px}
+.notice{background:#fff5dc;color:#674810;padding:12px 16px;margin:18px 0;border-radius:8px;font-size:14px}
+.layout{display:grid;grid-template-columns:1.55fr 1fr;gap:20px;align-items:start}
+form,aside{border:1px solid #dce4e7;background:white;border-radius:14px;overflow:hidden}
+section{padding:18px 22px}section+section{border-top:1px solid #e1e8ea}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:12px 16px;margin-top:12px}
+label{font-size:13px;font-weight:580;color:#39515b;display:flex;flex-direction:column;justify-content:space-between;gap:5px}
+input,select{font-size:16px;width:100%;font-weight:500;color:#14323f;font-variant-numeric:tabular-nums}
+input:invalid{border-color:#ce4625;background:#fff5f4}
+aside{position:sticky;top:12px}.summary{background:#113544;color:white;padding:22px}.tag{color:#a1e8d8}
+#total{font-size:clamp(26px,3.4vw,37px);line-height:1.2;margin:8px 0 14px;font-weight:670;letter-spacing:-1px;overflow-wrap:anywhere}
+#unit{color:#a1e8d8}.row{font-size:14px;margin:9px 0;flex-wrap:wrap;font-variant-numeric:tabular-nums}
+.bar{height:10px;display:flex;border-radius:5px;overflow:hidden;margin:14px 0 18px;background:#eee}
+i{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:8px}
+.sub{border-top:1px solid #dce4e7;font-weight:700;padding-top:12px}
+.note{font-size:13px;color:#46616d;line-height:1.6;margin-top:10px}
+#err{color:#ffddaf} [hidden]{display:none}
+@media(max-width:800px){.layout{grid-template-columns:1fr}aside{position:static}header{flex-wrap:wrap}main{margin:16px auto}section{padding:15px}.grid{gap:12px}}
+@media print{body{background:white}main{margin:0;width:100%}nav{display:none}.layout{grid-template-columns:1.5fr 1fr;gap:10px}.summary,.tag,#unit{color:black;background:white}section,.summary{padding:12px}input,select{padding:4px}.bar{display:none}aside{position:static}*{print-color-adjust:exact}}
+</style>
+<main>
+<header><div><small>Workshop tools &nbsp; / &nbsp; Pilot 0.1</small><h1>Laser job cost</h1></div>
+<nav><button id="reset">Reset example</button><button id="print">Print / PDF</button></nav></header>
+<p class="notice"><b>Illustrative inputs.</b> Replace all sample values with verified job data before relying on an estimate. All amounts are in NPR.</p>
+<div class="layout">
+<form autocomplete="off">
+<section><h2>01 &nbsp; Batch details</h2><div class="grid" id="job">
+<label>Stock description<input name="stock" value="Stainless steel · 3 mm" maxlength="60"></label>
+</div><p class="note">Use totals for the entire batch. Include allocated scrap in the mass, or enter zero mass for customer-supplied material.</p></section>
+<section><h2>02 &nbsp; Workshop rates</h2><div class="grid" id="rates"></div>
+<p class="note">Machine and labor apply during setup and running. Power and gas apply during running only. Enter average electrical demand, including auxiliaries, separate from laser optical output.</p></section>
+<section><h2>03 &nbsp; Pricing</h2><div class="grid" id="pricing"></div>
+<p class="note">Overhead applies to all direct costs, including stock. Markup applies to the resulting cost. Leave out charges already included in other rates.</p></section>
+</form>
+<aside aria-live="polite"><div class="summary"><div class="tag">Batch price &nbsp; / &nbsp; Before tax</div>
+<div id="total"></div><div id="unit"></div><div id="err"></div></div>
+<section id="details"><div class="heading"><h2>Cost breakdown</h2><small>NPR</small></div><div class="bar" id="bar"></div>
+<div id="rows"></div></section>
+<section><h2>How to check this estimate</h2><p class="note">Start with a completed job. Enter the planned run time and compare the result with a second estimate using the logged time. Check actual material use, setup and gas separately.</p>
+<p class="note">Stock description is a label only. This tool does not predict cutting speed. Data stays in this page and resets on reload.</p></section>
+</aside></div>
+</main>
+<script src="estimate.js"></script>
+<script>
+const el = id => document.getElementById(id);
+const form = document.querySelector('form');
+const fields = [
+  ['job','pieces','Finished pieces',10], ['job','kg','Chargeable mass · kg',4],
+  ['job','priceKg','Stock · NPR/kg',300], ['job','setup','Setup · min',15], ['job','run','Run time · min',30],
+  ['rates','machine','Machine only · NPR/h',800], ['rates','labor','Labor · NPR/h',200],
+  ['rates','power','Average draw · kW',10], ['rates','energy','Electricity · NPR/kWh',12],
+  ['rates','gas','Assist gas · NPR/run hour',180], ['rates','extras','Other batch costs · NPR',100],
+  ['pricing','overhead','Overhead · %',10], ['pricing','markup','Markup on cost · %',20]
+];
+for(const [target,key,label,value] of fields) {
+  const wrap = document.createElement('label');
+  wrap.textContent = label;
+  const input = document.createElement('input');
+  Object.assign(input,{type:'number',name:key,required:true,defaultValue:String(value),
+    min:key==='pieces'?'1':key==='run'?'0.000001':'0',max:'1000000000',step:key==='pieces'?'1':'any'});
+  wrap.append(input);
+  el(target).append(wrap);
+}
+const money = new Intl.NumberFormat('en-US',{minimumFractionDigits:2,maximumFractionDigits:2});
+const names = {material:'Sheet material',machine:'Machine',labor:'Labor',electricity:'Electricity',gas:'Assist gas',extras:'Other costs',overhead:'Overhead'};
+const colors = ['#088578','#234e76','#d38928','#8575c4','#6eb3ce','#ae5a50','#749392'];
+function render(){
+  const data = Object.fromEntries(fields.map(([,key])=>[key,form.elements[key].valueAsNumber]));
+  el('details').hidden=true;
+  el('print').disabled=true;
+  el('total').textContent='—';
+  el('unit').textContent='';
+  el('err').textContent='Check the highlighted values. Use whole pieces and a positive run time.';
+  if(!form.checkValidity()) return;
+  let result;
+  try { result = estimate(data); } catch(error) {el('err').textContent=error.message;return;}
+  el('err').textContent='';
+  el('print').disabled=false;
+  el('details').hidden=false;
+  el('total').textContent='NPR '+money.format(result.total);
+  el('unit').textContent='NPR '+money.format(result.each)+' per piece  ·  '+data.pieces+' pcs';
+  el('rows').replaceChildren();
+  el('bar').replaceChildren();
+  function row(name,value,color,extra=''){
+    const line = document.createElement('div');
+    line.className='row '+extra;
+    const label = document.createElement('span');
+    if(color) {
+      const dot=document.createElement('i');
+      dot.style.background=color;
+      label.append(dot);
+      const segment=document.createElement('div');
+      segment.style.background=color;
+      segment.style.width=(result.cost ? value/result.cost*100 : 0)+'%';
+      el('bar').append(segment);
+    }
+    label.append(name);
+    const number = document.createElement('span');
+    number.textContent=money.format(value);
+    line.append(label,number);
+    el('rows').append(line);
+  }
+  Object.entries(result.costs).forEach(([key,value],i)=>row(names[key],value,colors[i]));
+  row('Batch cost',result.cost,null,'sub');
+  row('Markup',result.markup);
+  row('Price before tax',result.total,null,'sub');
+}
+form.oninput=render;
+form.onsubmit=event=>event.preventDefault();
+el('reset').onclick=()=>{form.reset();render()};
+el('print').onclick=()=>window.print();
+render();
+</script>
+</html>
