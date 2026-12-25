@@ -6,7 +6,7 @@ authors:
   - given-names: "Ritesh"
     family-names: "Dev"
     website: "https://github.com/devrites"
-version: "0.3.1"
+version: "0.3.2"
 date-released: 2026-12-25
 repository-code: "https://github.com/devrites/laser-job-cost"
 url: "https://devrites.github.io/laser-job-cost/"

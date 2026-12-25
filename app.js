@@ -179,6 +179,7 @@ function render() {
   const result=readJob();
   if(drawMsg) {result.error=drawMsg;result.problem=!!byId('drawError').textContent;delete result.bill;}
   current = result.bill?result:null;
+  show('trialEstimate',!!current&&!sample&&current.job.mode==='workshop');
   byId('lines').replaceChildren();
   byId('feedback').textContent='';
   byId('paper').replaceChildren();
@@ -317,7 +318,8 @@ byId('help').onclick=()=>{
     'Choose Workshop costs only if you know your machine and operating costs. Ask the operator for any missing values.',
     'Choose From a DXF drawing to measure one flat part. Check the preview, enter the speed from a similar job and choose your rates. Use Try a sample part for a walkthrough.',
     'Add the sheet price once. Skip it if the customer brings the sheet or the shop already included it.',
-    'Add extra charges or tax only if needed. Check the total, then print or copy your estimate.'
+    'Add extra charges or tax only if needed. Check the total, then print or copy your estimate.',
+    'Choose Workshop trial to compare your estimate with a completed job. Choose Practice with an example to try it first.'
   ]) steps.append(node('li',msg));
   body.append(steps,node('p','Use a dot for decimals. Enter 1250.50 without a thousands separator. Use Save job to keep a copy in this browser before closing or refreshing.'),button('Got it',closeDialog,'primary'));
 };
@@ -496,8 +498,11 @@ byId('giveFeedback').onclick=()=>{
 };
 
 initExports();
+initTrial();
 setCurrency('NPR');
 if(new URLSearchParams(location.search).get('demo')==='plate') {
   field('mode').value='drawing';
   resetJob(true);
 } else render();
+
+if(new URLSearchParams(location.search).get('trial')==='1')byId('trialOpen').click();

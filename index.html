@@ -9,12 +9,14 @@
 <meta property="og:title" content="Laser Job Cost · A free laser cutting calculator by Ritesh Dev">
 <meta property="og:description" content="Try a mounting plate with six cuts. Estimate time, sheet weight and workshop costs, then make a customer quote.">
 <meta property="og:type" content="website">
-<link rel="stylesheet" href="style.css?v=0.3.1">
-<script src="estimate.js?v=0.3.1" defer></script>
-<script src="dxf.js?v=0.3.1" defer></script>
-<script src="drawing.js?v=0.3.1" defer></script>
-<script src="export.js?v=0.3.1" defer></script>
-<script src="app.js?v=0.3.1" defer></script>
+<link rel="stylesheet" href="style.css?v=0.3.2">
+<script src="estimate.js?v=0.3.2" defer></script>
+<script src="dxf.js?v=0.3.2" defer></script>
+<script src="drawing.js?v=0.3.2" defer></script>
+<script src="export.js?v=0.3.2" defer></script>
+<script src="trial.js?v=0.3.2" defer></script>
+<script src="workshop.js?v=0.3.2" defer></script>
+<script src="app.js?v=0.3.2" defer></script>
 </head>
 <body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
@@ -32,7 +34,7 @@
 </defs></svg>
 <header><div class="wrap nav">
 <div class="logo"><svg viewBox="0 0 40 40" width="39" height="39" aria-hidden="true"><rect width="40" height="40" rx="11" fill="#103f40"/><path fill="#fff" d="M7 26 20 20 33 26 20 32Z"/><path fill="#ff9362" d="M16 6h8v6l-2.5 3h-3L16 12z"/><path d="M20 15v11m-6-10 2 3m10-3-2 3" stroke="#ff9362" stroke-width="2" stroke-linecap="round"/></svg><span>Laser Job Cost<a class="byline" href="https://github.com/devrites" target="_blank" rel="noopener noreferrer">by Ritesh Dev</a></span></div>
-<nav><button id="jobs"><svg class="icon"><use href="#sampleIcon"/></svg>Saved jobs</button><button id="help" aria-label="How it works"><svg class="icon"><use href="#book"/></svg>How it works</button>
+<nav><button id="trialOpen" aria-haspopup="dialog">Workshop trial</button><button id="jobs"><svg class="icon"><use href="#sampleIcon"/></svg>Saved jobs</button><button id="help" aria-label="How it works"><svg class="icon"><use href="#book"/></svg>How it works</button>
 <button id="reset" class="outline"><svg class="icon"><use href="#plus"/></svg>New job</button></nav>
 </div></header>
 <main class="wrap">
@@ -159,6 +161,7 @@
 <button id="copy" class="outline" disabled><svg class="icon"><use href="#copyIcon"/></svg>Copy estimate</button>
 <div class="files"><button id="save" disabled>Save job</button><button id="excel" disabled>Excel · internal</button></div>
 <button id="internal" hidden disabled>Print workshop costs</button>
+<button type="button" id="trialEstimate" hidden>Use in workshop trial</button>
 <small id="shareHint">Print and copy hide costs. Excel includes internal rates.</small>
 <div id="feedback" role="status"></div>
 </div>
@@ -172,12 +175,16 @@
 <button id="shareSample" aria-haspopup="dialog">Share sample</button>
 </div>
 <p>Created and maintained by <a href="https://github.com/devrites" target="_blank" rel="noopener noreferrer">Ritesh Dev</a></p>
-<p>Laser Job Cost · <span id="version">v0.3.1</span> · <a href="https://github.com/devrites/laser-job-cost" target="_blank" rel="noopener noreferrer">Source on GitHub</a></p>
+<p>Laser Job Cost · <span id="version">v0.3.2</span> · <a href="https://github.com/devrites/laser-job-cost" target="_blank" rel="noopener noreferrer">Source on GitHub</a></p>
 </footer>
 </main>
 <dialog id="dialog" aria-labelledby="dialogTitle">
 <div class="dialogTop"><h2 id="dialogTitle"></h2><button id="close" aria-label="Close dialog">×</button></div>
 <div id="dialogBody"></div>
+</dialog>
+<dialog id="trialBox" aria-labelledby="trialTitle">
+<div class="dialogTop"><h2 id="trialTitle"></h2><button id="trialClose" aria-label="Close workshop trial">×</button></div>
+<div id="trialContent"></div>
 </dialog>
 <div id="paper"></div>
 </body>

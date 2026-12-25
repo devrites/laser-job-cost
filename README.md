@@ -10,6 +10,16 @@ Price a laser cutting job in **154 currencies**. Use a price you know or measure
 
 The sample shows a 120 × 80 mm plate with five holes. Check the estimate, then try changing the quantity. Which step was hard to follow? [Share feedback on GitHub](https://github.com/devrites/laser-job-cost/issues/new) or reply to whoever sent you the link. Keep customer details, drawings and real rates private.
 
+## Check estimates against ten real jobs
+
+**[Open the workshop trial](https://devrites.github.io/laser-job-cost/?trial=1)** · [How to measure and review a batch](TRIALS.md)
+
+1. Before cutting, finish an estimate using **Workshop costs** or **From a DXF drawing** and choose **Use in workshop trial**. You can also choose **Enter a job by hand**. Save a short batch code and the original estimate.
+2. After cutting, open the same code and enter the batch's recorded shop cost and machine run time. Keep setup minutes separate. Leave missing figures blank and come back later.
+3. Check how far the estimate was high or low. Only jobs with both measurements and an estimate made before cutting count toward the ten. **Practice with an example** leaves the trial unchanged.
+
+Use **Back up private data** after each session. Records stay in this browser. Keep the backup private. **Download anonymous report** saves a summary with counts and percentage errors, without job codes, prices or machine details.
+
 ## Try your first estimate
 
 1. Choose a currency at the top. Search for its name or code, such as USD or INR.
