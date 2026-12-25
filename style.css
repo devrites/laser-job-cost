@@ -96,7 +96,17 @@ details[open] summary .icon{transform:rotate(180deg)}
 .privacy{justify-content:center;margin:15px 0;gap:6px}
 .privacy .icon{height:15px}
 footer{text-align:center;color:var(--muted);padding:28px 0;font-size:13px}
-footer a{text-decoration:none}
+footer a,.byline{text-decoration:none}
+footer a:hover,.byline:hover{text-decoration:underline}
+.byline{display:block;font-size:13px;line-height:1.35;font-weight:500;letter-spacing:0}
+footer{border-top:1px solid var(--border);padding:18px 0 32px}
+footer p+p{margin-top:5px}
+.community{display:flex;justify-content:center;flex-wrap:wrap;gap:6px;margin-bottom:14px}
+#dialogBody a.primary{display:block;text-decoration:none;font-weight:600;text-align:center;border-radius:9px;padding:12px;font-size:15px}
+#dialogBody a.primary:hover{background:#07594f}
+#dialogBody .publicDemo{display:block;overflow-wrap:anywhere;margin:15px 0}
+#dialogBody .publicReply{height:116px;display:block;width:100%;margin-top:8px}
+#dialogBody .response{color:var(--accent);font-size:14px}
 #example,#fxNote{background:#fff1d9;color:#764305;border-radius:10px;margin-bottom:16px;font-size:14px;padding:12px 18px}
 #example button{padding:4px 8px;text-decoration:underline}
 #fxNote{background:#e3f3ee;color:#135850}

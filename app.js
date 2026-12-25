@@ -450,6 +450,54 @@ if (typeof IntersectionObserver === 'function') {
   });
   observer.observe(byId('estimate'));
 }
+// Share only a fixed, public example. No job, contact or rate data enters a URL.
+const demoURL='https://devrites.github.io/laser-job-cost/?demo=plate';
+function publicLink(text,url,cls) {
+  const link=node('a',text,cls);
+  link.href=url;link.target='_blank';link.rel='noopener noreferrer';
+  return link;
+}
+function copyPrompt(body,caption,getText,success) {
+  const result=node('p','','response');
+  result.setAttribute('role','status');
+  const copy=button(caption,async()=>{
+    try {
+      await navigator.clipboard.writeText(getText());
+      result.textContent=success;
+    } catch {
+      result.textContent='Select the text above and copy it manually.';
+    }
+  },'outline');
+  body.append(copy,result);
+  return copy;
+}
+byId('shareSample').onclick=()=>{
+  const body=panel('Share the sample plate');
+  body.append(node('p','Anyone with this link can try a quote for ten sample plates. Your own job, prices and drawing stay here.'),
+    publicLink(demoURL,demoURL,'publicDemo'));
+  copyPrompt(body,'Copy sample link',()=>demoURL,'Link copied. Paste it into a message.');
+};
+byId('giveFeedback').onclick=()=>{
+  const body=panel('Give feedback');
+  const prompt='What did you try? What was confusing or missing?';
+  const issue=new URL('https://github.com/devrites/laser-job-cost/issues/new');
+  issue.searchParams.set('body',['Laser Job Cost '+byId('version').textContent,
+    'Please use made-up numbers and leave out private details and drawings.','','What I tried','','What happened','','What would help'].join('\n'));
+  body.append(node('p',prompt),node('p','GitHub posts are public. Use made-up prices and leave out drawings, customer names and contact details.'),
+    publicLink('Open a public GitHub issue',issue.href,'primary'),
+    node('p','No GitHub account? Copy your comment and reply to the person or post that shared the calculator.'));
+  const label=node('label','Your comment (stays on this device until you share it)');
+  const comment=node('textarea','','publicReply');
+  comment.placeholder='I tried the sample. I got stuck when…';
+  label.append(comment);body.append(label);
+  const copy=copyPrompt(body,'Copy comment',()=>comment.value.trim(),'Copied. Paste it in your reply.');
+  copy.disabled=true;
+  comment.oninput=()=>{copy.disabled=!comment.value.trim();};
+};
+
 initExports();
 setCurrency('NPR');
-render();
+if(new URLSearchParams(location.search).get('demo')==='plate') {
+  field('mode').value='drawing';
+  resetJob(true);
+} else render();

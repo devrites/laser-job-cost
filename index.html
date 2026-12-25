@@ -5,6 +5,10 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Laser Job Cost · Laser cutting calculator</title>
 <meta name="description" content="Price laser cutting jobs from 2D DXF drawings, piece rates, time or workshop costs. Print PDF quotes in 154 currencies. Works offline.">
+<meta name="author" content="Ritesh Dev">
+<meta property="og:title" content="Laser Job Cost · A free laser cutting calculator by Ritesh Dev">
+<meta property="og:description" content="Try a mounting plate with six cuts. Estimate time, sheet weight and workshop costs, then make a customer quote.">
+<meta property="og:type" content="website">
 <link rel="stylesheet" href="style.css">
 <script src="estimate.js" defer></script>
 <script src="dxf.js" defer></script>
@@ -27,7 +31,7 @@
 <symbol viewBox="0 0 24 24" id="lock"><rect x="5" y="10" width="14" height="11" rx="2"/><path d="M8 10V7a4 4 0 1 1 8 0v3M12 14v3"/></symbol>
 </defs></svg>
 <header><div class="wrap nav">
-<div class="logo"><svg viewBox="0 0 40 40" width="39" height="39" aria-hidden="true"><rect width="40" height="40" rx="11" fill="#103f40"/><path fill="#fff" d="M7 26 20 20 33 26 20 32Z"/><path fill="#ff9362" d="M16 6h8v6l-2.5 3h-3L16 12z"/><path d="M20 15v11m-6-10 2 3m10-3-2 3" stroke="#ff9362" stroke-width="2" stroke-linecap="round"/></svg> Laser Job Cost</div>
+<div class="logo"><svg viewBox="0 0 40 40" width="39" height="39" aria-hidden="true"><rect width="40" height="40" rx="11" fill="#103f40"/><path fill="#fff" d="M7 26 20 20 33 26 20 32Z"/><path fill="#ff9362" d="M16 6h8v6l-2.5 3h-3L16 12z"/><path d="M20 15v11m-6-10 2 3m10-3-2 3" stroke="#ff9362" stroke-width="2" stroke-linecap="round"/></svg><span>Laser Job Cost<a class="byline" href="https://github.com/devrites" target="_blank" rel="noopener noreferrer">by Ritesh Dev</a></span></div>
 <nav><button id="jobs"><svg class="icon"><use href="#sampleIcon"/></svg>Saved jobs</button><button id="help" aria-label="How it works"><svg class="icon"><use href="#book"/></svg>How it works</button>
 <button id="reset" class="outline"><svg class="icon"><use href="#plus"/></svg>New job</button></nav>
 </div></header>
@@ -162,7 +166,14 @@
 <div class="privacy"><svg class="icon"><use href="#lock"/></svg>Saved jobs stay in this browser on this device.</div>
 </div></div>
 <a id="jump" href="#estimate" hidden><span>View total ↓</span><strong id="mobileTotal"></strong></a>
-<footer>Laser Job Cost &nbsp; · &nbsp; v0.3.0 &nbsp; · &nbsp; <a href="https://github.com/devrites/laser-job-cost" target="_blank" rel="noopener">Source on GitHub</a></footer>
+<footer>
+<div class="community">
+<button id="giveFeedback" class="outline" aria-haspopup="dialog">Give feedback</button>
+<button id="shareSample" aria-haspopup="dialog">Share sample</button>
+</div>
+<p>Created and maintained by <a href="https://github.com/devrites" target="_blank" rel="noopener noreferrer">Ritesh Dev</a></p>
+<p>Laser Job Cost · <span id="version">v0.3.1</span> · <a href="https://github.com/devrites/laser-job-cost" target="_blank" rel="noopener noreferrer">Source on GitHub</a></p>
+</footer>
 </main>
 <dialog id="dialog" aria-labelledby="dialogTitle">
 <div class="dialogTop"><h2 id="dialogTitle"></h2><button id="close" aria-label="Close dialog">×</button></div>

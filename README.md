@@ -1,10 +1,14 @@
 # Laser Job Cost
 
+Created and maintained by [Ritesh Dev](https://github.com/devrites) · Mechanical engineer, Nepal
+
 [Open the calculator](https://devrites.github.io/laser-job-cost/) · [Download a release](https://github.com/devrites/laser-job-cost/releases) · [Report a problem](https://github.com/devrites/laser-job-cost/issues/new)
 
 Price a laser cutting job in **154 currencies**. Use a price you know or measure a flat part from a DXF file. Add your workshop logo and print a PDF estimate. Save a job in your browser or export an Excel cost sheet for your team.
 
-**New in v0.3.0** · [Try the calculator](https://devrites.github.io/laser-job-cost/) · [Get the offline HTML file](https://github.com/devrites/laser-job-cost/releases/download/v0.3.0/LaserJobCost-v0.3.0.html) · [Sample DXF](mounting-plate.dxf)
+**[Try a sample quote for 10 plates](https://devrites.github.io/laser-job-cost/?demo=plate)** · [Offline HTML](https://github.com/devrites/laser-job-cost/releases/latest) · [Sample DXF](mounting-plate.dxf)
+
+The sample shows a 120 × 80 mm plate with five holes. Check the estimate, then try changing the quantity. Which step was hard to follow? [Share feedback on GitHub](https://github.com/devrites/laser-job-cost/issues/new) or reply to whoever sent you the link. Keep customer details, drawings and real rates private.
 
 ## Try your first estimate
 
@@ -76,6 +80,14 @@ Download the standalone HTML attachment from a release and open it in a browser.
 The app processes drawings, logos and prices locally. **Save job** stores a copy including the drawing and customer information in this browser's IndexedDB. Saved speeds use local storage. The online and downloaded versions may have separate storage. Browser restrictions can disable saving. Anyone sharing the browser profile may see saved data. Delete copies from **Saved jobs** or clear site data to remove all local records. Keep separate backups.
 
 **Excel · internal** exports a snapshot of the inputs and results as values, including private rates. Recalculate changes in the app. Customer copies include the job name, quantity, sheet arrangement, average price when applicable, tax information and total. **Print workshop costs** includes private cost data and is for internal use. Check print settings and disable browser headers and footers if you do not want the page address printed.
+
+## Project and credits
+
+Ritesh Dev defined the workshop problem and the engineering requirements for this project. He directs development and maintains the releases. OpenAI Codex assisted with writing code, tests and documentation.
+
+Use the live app’s **Share sample** button to invite someone to try the same example without sharing your work. **Give feedback** opens options for a public GitHub issue or copying a comment into your own message. Nothing is posted automatically. The app has no visitor tracking.
+
+For a paper, course or report, use [the software citation](CITATION.cff) and include the version you used.
 
 ## Development
 
